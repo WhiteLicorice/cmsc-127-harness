@@ -231,7 +231,7 @@ try {
   const themes = [
     "upv-light", "upv-dark", "github-light", "github-dark", "one-dark", "nord",
     "solarized-light", "solarized-dark", "catppuccin-latte", "catppuccin-mocha",
-    "tokyo-night", "gruvbox-light", "gruvbox-dark",
+    "tokyo-night", "gruvbox-light", "gruvbox-dark", "sofia-light", "sofia-dark",
   ];
   await page.setViewportSize({ width: 360, height: 800 });
   for (const theme of themes) {

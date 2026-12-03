@@ -20,6 +20,8 @@ const THEMES = [
   "tokyo-night",
   "gruvbox-light",
   "gruvbox-dark",
+  "sofia-light",
+  "sofia-dark",
 ];
 
 const DARK = new Set([
@@ -31,6 +33,7 @@ const DARK = new Set([
   "catppuccin-mocha",
   "tokyo-night",
   "gruvbox-dark",
+  "sofia-dark",
 ]);
 
 const TOKENS = [
