@@ -21,7 +21,7 @@ const HOSTED_PAGE = `${HOSTED_ORIGIN}/cmsc-127-harness/`;
 const THEMES = [
   "upv-light", "upv-dark", "github-light", "github-dark", "one-dark", "nord",
   "solarized-light", "solarized-dark", "catppuccin-latte", "catppuccin-mocha",
-  "tokyo-night", "gruvbox-light", "gruvbox-dark",
+  "tokyo-night", "gruvbox-light", "gruvbox-dark", "sofia-light", "sofia-dark",
 ];
 
 const TYPES: Record<string, string> = {

@@ -46,7 +46,7 @@ import { chromium } from "playwright";
 const THEMES = [
   "upv-light", "upv-dark", "github-light", "github-dark", "one-dark", "nord",
   "solarized-light", "solarized-dark", "catppuccin-latte", "catppuccin-mocha",
-  "tokyo-night", "gruvbox-light", "gruvbox-dark",
+  "tokyo-night", "gruvbox-light", "gruvbox-dark", "sofia-light", "sofia-dark",
 ];
 // A gate that runs beside another gate reserves its own port. CMSC127_PORT
 // sets that port. The value below is the one this script used before the port
