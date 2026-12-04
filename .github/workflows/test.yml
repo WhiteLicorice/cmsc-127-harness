@@ -329,10 +329,17 @@ jobs:
         run: npm run smoke:hosted
         env:
           CMSC127_HOSTED_URL: https://whitelicorice.github.io/cmsc-127-harness/
-      - name: Upload hosted smoke evidence
+      - name: Upload the Netlify smoke evidence
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: harness-page-hosted-${{ github.run_id }}
-          path: smoke-artifacts/
+          name: harness-page-hosted-netlify-${{ github.run_id }}
+          path: smoke-artifacts/hosted/netlify/
+          if-no-files-found: warn
+      - name: Upload the Pages mirror smoke evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: harness-page-hosted-pages-${{ github.run_id }}
+          path: smoke-artifacts/hosted/pages/
           if-no-files-found: warn

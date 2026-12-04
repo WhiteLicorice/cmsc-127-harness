@@ -105,9 +105,9 @@ describe("hosted page placement", () => {
 
   it("names no cause when the browser withholds the status body", async () => {
     // Chrome and Firefox withhold the body of a server that sends no CORS
-    // header, which is v1.32 and earlier. The page cannot tell that server
-    // from a stopped one, so the message states the release rule and the
-    // local route and leaves the cause open.
+    // header, which is every release before v1.41. The page cannot tell that
+    // server from a stopped one, so the message states the release rule and
+    // the local route and leaves the cause open.
     const { unreachableMessage } = await import("../../src/hosted.js");
     const message = unreachableMessage("http://127.0.0.1:55440");
     expect(message).toContain("v1.41 or later");

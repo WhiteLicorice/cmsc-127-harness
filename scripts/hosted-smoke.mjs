@@ -16,11 +16,17 @@ import { chromium } from "playwright";
 // site that is live now.
 const DEFAULT_PAGE = "https://127harness.netlify.app/";
 const pageUrl = (process.env["CMSC127_HOSTED_URL"] ?? DEFAULT_PAGE).replace(/\/*$/, "/");
+// Each host writes its own subfolder, so the Pages mirror run cannot overwrite
+// the Netlify run's evidence in the same workflow job.
+const pageHost = new URL(pageUrl).hostname;
+const hostFolder = pageHost.endsWith("github.io") ? "pages"
+  : pageHost.endsWith("netlify.app") ? "netlify"
+  : pageHost.toLowerCase().replace(/[^a-z0-9]+/g, "-");
 const expectedBuild = (process.env["CMSC127_EXPECT_BUILD"] ?? "").trim().toLowerCase();
 const buildWaitMs = Number(process.env["CMSC127_BUILD_WAIT_MS"] ?? 600_000);
 const python = resolve(process.platform === "win32" ? ".venv\\Scripts\\python.exe" : ".venv/bin/python");
 const projectRoot = resolve("hosted-smoke-project");
-const artifactRoot = resolve("smoke-artifacts", "hosted");
+const artifactRoot = resolve("smoke-artifacts", "hosted", hostFolder);
 const serverScript = resolve("server.py");
 // A gate that runs beside another gate reserves its own port. CMSC127_PORT
 // sets that port. The value below is the one this script used before the port

@@ -163,6 +163,9 @@ runs. The Pages and Netlify workflows write `version.json` with the commit that
 built the page, so a pass cannot come from an older deploy. The smoke opens
 <https://127harness.netlify.app/> by default. Set `CMSC127_HOSTED_URL` to
 <https://whitelicorice.github.io/cmsc-127-harness/> to smoke the Pages mirror.
+Each hosted site writes its evidence under its own subfolder of
+`smoke-artifacts/hosted/`: `netlify/` for the Netlify page, `pages/` for the
+Pages mirror.
 
 The WSL route uses Ubuntu 24.04.5, Python 3.15.2, and PostgreSQL 18.7. The
 harness requires Python 3.15.x and PostgreSQL 18 on every platform. The doctors
@@ -246,22 +249,6 @@ runner tag.
 4. Push the starter commit to the student branch. The student branch's Check
    run fetches the harness tag that step 3 pushed.
 
-### Release Steps for the Hosted Page
-
-Before the course material lists the Netlify address, finish these steps in
-order:
-
-1. The harness tag, in the order above. The server change that allows the
-   Netlify origin needs no starter change on its own.
-2. The starter pin, only when the tag order demands a new runner tag.
-3. The b1 bundle. The orchestrator runs
-   `CMSC 127/Laboratory/make-bootcamp-bundles.sh`, which copies `server.py`,
-   `start.sh`, and `public/` from the harness checkout into
-   `CMSC 127/Laboratory/b1/dist/bundle/`.
-4. The course links that list the hosted page:
-   `CMSC 127/Laboratory/b1/cmsc-127-b1.md` and
-   `CMSC 127/Laboratory/policy/cmsc-127-lab-policy.md`.
-
 Each tag points at the other. The starter tag's `check.sh` fetches the harness
 tag. The harness pin test checks out the starter tag named by `STARTER_REF`.
 With this order, neither the harness pin run nor the student branch reaches a
@@ -274,3 +261,18 @@ Check run on that push failed until the harness tag existed: `check.sh` exits
 before Python when it can't fetch the pinned runner tag. Rerun a run that
 failed this way with `gh run rerun <run-id>` in
 `WhiteLicorice/cmsc-127-lab-starter` after the harness tag is pushed.
+
+### Release Steps for the Hosted Page
+
+Before the course material lists the Netlify address, finish these steps in
+order:
+
+1. The harness tag, in the order above. The server change that allows the
+   Netlify origin needs no starter change on its own.
+2. The starter pin, only when the tag order demands a new runner tag.
+3. The b1 bundle. Run `CMSC 127/Laboratory/make-bootcamp-bundles.sh` in the
+   course repository. It copies `server.py`, `start.sh`, and `public/` from
+   the harness checkout into `CMSC 127/Laboratory/b1/dist/bundle/`.
+4. The course links that list the hosted page:
+   `CMSC 127/Laboratory/b1/cmsc-127-b1.md` and
+   `CMSC 127/Laboratory/policy/cmsc-127-lab-policy.md`.

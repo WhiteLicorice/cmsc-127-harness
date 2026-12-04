@@ -473,7 +473,7 @@ describe("hosted page", () => {
     await new Promise<void>((ready) => stand.listen(0, "127.0.0.1", ready));
     const address = stand.address();
     if (address === null || typeof address === "string") {
-      throw new Error("The v1.32 stand-in did not bind to a port.");
+      throw new Error("The stand-in from before v1.41 did not bind to a port.");
     }
     const context = await browser.newContext();
     await grantLoopback(context);
