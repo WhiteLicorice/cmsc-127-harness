@@ -5,7 +5,6 @@ import { extname, resolve } from "node:path";
 import { chromium, firefox, webkit, type Browser, type BrowserType, type Page } from "playwright";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { closeServer } from "./listen";
-import { minimumRelease } from "../../src/hosted.js";
 
 const root = resolve(import.meta.dirname, "../..");
 const publicRoot = resolve(root, "public");
@@ -207,13 +206,13 @@ async function htmlServer(): Promise<{ page: Page; port: number; close: () => Pr
   };
 }
 
-// A failed status read states the connection message, the minimum release for
-// the page's own origin, the local-page advice, and the conditional permission
-// advice. It names no cause, because a page cannot tell a stopped server from
-// an old one or a denied one.
-const connectionMessage = (address: string, pageUrl: string): string =>
+// A failed status read states the connection message, the one minimum release
+// every hosted page states, the local-page advice, and the conditional
+// permission advice. It names no cause, because a page cannot tell a stopped
+// server from an old one or a denied one.
+const connectionMessage = (address: string): string =>
   `The page can't reach the harness server at ${address}. `
-  + `The hosted page requires harness server ${minimumRelease(new URL(pageUrl))} or later. `
+  + "The hosted page requires harness server v1.41 or later. "
   + "For an earlier release, open the local address that the server prints. "
   + "If the browser asks for permission to connect to your computer, allow it.";
 
@@ -448,19 +447,18 @@ describe("hosted page", () => {
       { timeout: 15_000 },
     );
     expect(await page.locator("#connection-message").textContent()).toBe(
-      connectionMessage(SERVER, HOSTED_PAGE),
+      connectionMessage(SERVER),
     );
     await page.context().close();
   }, 60_000);
 
   it.each(HOSTED_SITES)("gives the version and the local-page advice on $origin when the browser withholds the status body", async (site) => {
-    // This fixture repeats the real v1.32 server: status 200, no `api_version`
-    // in the body, and no `Access-Control-Allow-Origin` header. The browser
-    // withholds the body, so the page cannot tell that server from a stopped
-    // one. It states the minimum release for the page's own origin, the local
-    // route, and the permission question, and it asserts no cause. The scratch
-    // repro also ran the real v1.32 `server.py` against this page and got the
-    // same message.
+    // This fixture repeats a server from a release before v1.41: status 200,
+    // no `api_version` in the body, and no `Access-Control-Allow-Origin`
+    // header. The browser withholds the body, so the page cannot tell that
+    // server from a stopped one. It states the one minimum release, the local
+    // route, and the permission question, and it asserts no cause. The same
+    // message appears on both hosted pages.
     const stand = createServer((_request, response) => {
       response.writeHead(200, {
         "Content-Type": "application/json; charset=utf-8",
@@ -489,18 +487,17 @@ describe("hosted page", () => {
         { timeout: 15_000 },
       );
       await page.getByRole("button", { name: "Connect", exact: true }).click();
-      const release = minimumRelease(new URL(site.page));
       await page.waitForFunction(
-        (expected) => {
+        () => {
           const message = document.querySelector("#connection-message");
           return message !== null && !message.hasAttribute("hidden")
-            && (message.textContent ?? "").includes(expected);
+            && (message.textContent ?? "").includes("v1.41");
         },
-        release,
+        undefined,
         { timeout: 15_000 },
       );
       const message = await page.locator("#connection-message").textContent();
-      expect(message).toBe(connectionMessage(`http://127.0.0.1:${address.port}`, site.page));
+      expect(message).toBe(connectionMessage(`http://127.0.0.1:${address.port}`));
       const panel = await page.locator("#panel-content").textContent();
       expect(panel).toContain(
         "Start the harness server on your computer, then click Connect.",
@@ -527,7 +524,7 @@ describe("hosted page", () => {
       { timeout: 15_000 },
     );
     const message = await page.locator("#connection-message").textContent();
-    expect(message).toBe(connectionMessage(`http://127.0.0.1:${port}`, HOSTED_PAGE));
+    expect(message).toBe(connectionMessage(`http://127.0.0.1:${port}`));
     expect(message).not.toMatch(/Unexpected token|JSON|SyntaxError/i);
     await close();
   }, 60_000);
@@ -572,7 +569,7 @@ describe("hosted page", () => {
         { timeout: 15_000 },
       );
       const message = await page.locator("#connection-message").textContent();
-      expect(message).toBe(connectionMessage(`http://127.0.0.1:${address.port}`, HOSTED_PAGE));
+      expect(message).toBe(connectionMessage(`http://127.0.0.1:${address.port}`));
       expect(message).not.toMatch(/Unexpected token|SyntaxError/i);
     } finally {
       await context.close();

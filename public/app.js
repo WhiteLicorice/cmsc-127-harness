@@ -50,9 +50,7 @@ function showMessage(message, source = "panel") {
 const SERVER_UNREACHABLE = "The page cannot reach its server. Run bash start.sh from the b1 bundle folder.";
 function describeRequestError(error) {
     if (error instanceof TypeError) {
-        return HOSTED
-            ? unreachableMessage(server ?? DEFAULT_SERVER_ADDRESS, window.location)
-            : SERVER_UNREACHABLE;
+        return HOSTED ? unreachableMessage(server ?? DEFAULT_SERVER_ADDRESS) : SERVER_UNREACHABLE;
     }
     return error instanceof Error ? error.message : SERVER_UNREACHABLE;
 }

@@ -11,33 +11,24 @@ export const CONNECT_PROMPT = "Start the harness server on your computer, then c
 export const CONNECT_IN_STATUS_PROMPT = "Start the harness server on your computer, then open the Status panel and click Connect.";
 export const TOO_OLD_MESSAGE = "This harness server is too old for the hosted page. Use the local page that the server prints.";
 // A browser withholds the status body of a server that sends no CORS header,
-// which is every release up to v1.32. The page then cannot tell that server
+// which is every release before v1.41. The page then cannot tell that server
 // from a stopped one or from one the reader denied. The connection message
 // therefore asserts no cause. It names the minimum release and the local
 // route, and it asks about permission only as a condition. A readable response
 // from an unsupported server still gets the exact version message.
 //
-// The minimum release depends on the page's own origin. The Netlify page needs
-// a server that allows the Netlify origin, which the v1.41 release adds. The
-// Pages mirror keeps the v1.33 rule. A server from a release before v1.41
-// prints the Pages address, and the mirror is the hosted page for it.
-export const MINIMUM_RELEASE_BY_ORIGIN = {
-    "https://127harness.netlify.app": "v1.41",
-    "https://whitelicorice.github.io": "v1.33",
-};
+// One rule on every hosted page: the hosted page needs harness server v1.41
+// or later, the first release that allows the Netlify origin. The Pages
+// mirror states the same rule. A student on an older server opens the local
+// address that the server prints.
+export const MINIMUM_RELEASE_MESSAGE = "The hosted page requires harness server v1.41 or later.";
 export const LOCAL_PAGE_ADVICE = "For an earlier release, open the local address that the server prints.";
 export const PERMISSION_ADVICE = "If the browser asks for permission to connect to your computer, allow it.";
 export function pageLocation() {
     return typeof window === "undefined" ? undefined : window.location;
 }
-export function minimumRelease(loc = pageLocation()) {
-    if (loc === undefined)
-        return "v1.33";
-    return MINIMUM_RELEASE_BY_ORIGIN[loc.origin] ?? "v1.33";
-}
-export function unreachableMessage(address, loc = pageLocation()) {
-    const release = minimumRelease(loc);
-    return `The page can't reach the harness server at ${address}. The hosted page requires harness server ${release} or later. ${LOCAL_PAGE_ADVICE} ${PERMISSION_ADVICE}`;
+export function unreachableMessage(address) {
+    return `The page can't reach the harness server at ${address}. ${MINIMUM_RELEASE_MESSAGE} ${LOCAL_PAGE_ADVICE} ${PERMISSION_ADVICE}`;
 }
 // Release 1 is the first API release that reports the version field. A server
 // without the field predates it and counts as older than the minimum.

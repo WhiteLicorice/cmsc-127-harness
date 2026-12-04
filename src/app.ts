@@ -78,9 +78,7 @@ const SERVER_UNREACHABLE =
 
 function describeRequestError(error: unknown): string {
   if (error instanceof TypeError) {
-    return HOSTED
-      ? unreachableMessage(server ?? DEFAULT_SERVER_ADDRESS, window.location)
-      : SERVER_UNREACHABLE;
+    return HOSTED ? unreachableMessage(server ?? DEFAULT_SERVER_ADDRESS) : SERVER_UNREACHABLE;
   }
   return error instanceof Error ? error.message : SERVER_UNREACHABLE;
 }
