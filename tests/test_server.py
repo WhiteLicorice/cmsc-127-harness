@@ -13,6 +13,7 @@ import threading
 import time
 import unittest
 import urllib.error
+import urllib.parse
 import urllib.request
 from collections.abc import Generator, Sequence
 from contextlib import contextmanager, nullcontext, redirect_stderr, redirect_stdout
@@ -210,7 +211,9 @@ def wait_for_server_port(
             continue
         output.append(line)
         if "Local harness page: http://127.0.0.1:" in line:
-            port = int(line.rsplit(":", 1)[1].split("/", 1)[0])
+            # The address ends its line, so only the newline follows the URL.
+            address = line.split("Local harness page: ", 1)[1].strip()
+            port = int(address.rsplit(":", 1)[1].removesuffix("/"))
             return port, output, output_queue, reader
     return None, output, output_queue, reader
 
@@ -460,6 +463,34 @@ class HarnessPageTests(unittest.TestCase):
                 open_page.assert_called_once_with(expected, new=2)
                 self.assertIn(expected, stdout.getvalue())
                 self.assertIn(f"http://127.0.0.1:{port}/", stdout.getvalue())
+
+    def test_main_ends_each_printed_address_with_the_address(self) -> None:
+        """Each printed URL ends its line, so a pasted address carries no punctuation."""
+        server_module = self.load_server()
+        hosted = "https://whitelicorice.github.io/cmsc-127-harness/"
+        server = Mock()
+        server.server_port = 55691
+        server.serve_forever.side_effect = KeyboardInterrupt
+        stdout = io.StringIO()
+        with (
+            patch.object(server_module, "create_server", return_value=server),
+            patch.object(sys, "argv", ["server.py", "--no-browser"]),
+            redirect_stdout(stdout),
+            redirect_stderr(io.StringIO()),
+        ):
+            exit_code = server_module.main()
+
+        self.assertEqual(0, exit_code)
+        printed: list[str] = [
+            line.removeprefix("Hosted harness page: ")
+            for line in stdout.getvalue().splitlines()
+            if line.startswith("Hosted harness page: ")
+        ]
+        self.assertEqual([f"{hosted}?port=55691"], printed)
+        query = urllib.parse.urlsplit(printed[0]).query
+        port_text = urllib.parse.parse_qs(query)["port"][0]
+        self.assertEqual("55691", port_text)
+        self.assertEqual(55691, int(port_text))
 
     def test_main_keeps_an_explicit_port_outside_the_default_range(self) -> None:
         """A gate that reserves a port gets that port."""
