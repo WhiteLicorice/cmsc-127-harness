@@ -14,8 +14,12 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 const root = resolve(import.meta.dirname, "../..");
 const publicRoot = resolve(root, "public");
 const buildRoot = resolve(root, ".vitest/offline-claim");
-const HOSTED_ORIGIN = "https://whitelicorice.github.io";
-const PAGE = `${HOSTED_ORIGIN}/cmsc-127-harness/`;
+// The same page runs on two hosts: Netlify serves it at the site root, and
+// GitHub Pages serves it under the repository path.
+const HOSTED_SITES = [
+  { origin: "https://127harness.netlify.app", page: "https://127harness.netlify.app/" },
+  { origin: "https://whitelicorice.github.io", page: "https://whitelicorice.github.io/cmsc-127-harness/" },
+] as const;
 const OFFLINE_SAVED = "Saved for offline use.";
 
 const TYPES: Record<string, string> = {
@@ -51,11 +55,12 @@ async function fileFor(pathname: string): Promise<{ body: Buffer; type: string }
 // caller's control. Route interception also sees the worker's own requests.
 async function openHosted(
   blockManifest: boolean,
+  site: (typeof HOSTED_SITES)[number] = HOSTED_SITES[1],
 ): Promise<{ page: Page; context: BrowserContext; manifestRequests: () => number }> {
   const context = await browser.newContext();
-  await context.grantPermissions(["local-network-access"], { origin: HOSTED_ORIGIN });
+  await context.grantPermissions(["local-network-access"], { origin: site.origin });
   let blocked = 0;
-  await context.route(`${HOSTED_ORIGIN}/**`, async (route) => {
+  await context.route(`${site.origin}/**`, async (route) => {
     const pathname = new URL(route.request().url()).pathname;
     if (blockManifest && pathname.endsWith("/offline-manifest.json")) {
       blocked += 1;
@@ -71,7 +76,7 @@ async function openHosted(
   });
   const page = await context.newPage();
   page.setDefaultTimeout(15_000);
-  await page.goto(PAGE, { waitUntil: "domcontentloaded" });
+  await page.goto(site.page, { waitUntil: "domcontentloaded" });
   await page.getByRole("button", { name: "Connect", exact: true }).waitFor();
   return { page, context, manifestRequests: () => blocked };
 }
@@ -113,8 +118,8 @@ describe("the offline claim", () => {
     }
   }, 120_000);
 
-  it("shows the offline line once the first snapshot is stored", async () => {
-    const { page, context } = await openHosted(false);
+  it.each(HOSTED_SITES)("shows the offline line once the first snapshot is stored on $origin", async (site) => {
+    const { page, context } = await openHosted(false, site);
     try {
       expect(await waitForText(page, OFFLINE_SAVED)).toBe(true);
       const missing = await page.evaluate(async () => {

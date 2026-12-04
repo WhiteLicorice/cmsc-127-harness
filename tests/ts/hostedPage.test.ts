@@ -1,13 +1,18 @@
 import { describe, expect, it } from "vitest";
 
 describe("hosted page placement", () => {
-  it("recognizes the Pages origin and nothing else", async () => {
-    const { HOSTED_ORIGIN, isHostedPage } = await import("../../src/hosted.js");
-    expect(HOSTED_ORIGIN).toBe("https://whitelicorice.github.io");
+  it("recognizes both hosted origins and nothing else", async () => {
+    const { HOSTED_ORIGINS, isHostedPage } = await import("../../src/hosted.js");
+    expect(HOSTED_ORIGINS).toEqual([
+      "https://127harness.netlify.app",
+      "https://whitelicorice.github.io",
+    ]);
+    expect(isHostedPage(new URL("https://127harness.netlify.app/"))).toBe(true);
     expect(isHostedPage(new URL("https://whitelicorice.github.io/cmsc-127-harness/"))).toBe(true);
     expect(isHostedPage(new URL("http://127.0.0.1:55440/"))).toBe(false);
     expect(isHostedPage(new URL("http://localhost:55440/"))).toBe(false);
     expect(isHostedPage(new URL("https://example.com/"))).toBe(false);
+    expect(isHostedPage(new URL("https://127harness.netlify.app.example.com/"))).toBe(false);
   });
 
   it("keeps a local request relative", async () => {
@@ -22,6 +27,16 @@ describe("hosted page placement", () => {
     const hosted = new URL("https://whitelicorice.github.io/cmsc-127-harness/");
     expect(serverAddress(hosted)).toBe("http://127.0.0.1:55440");
     expect(apiUrl("/api/status", serverAddress(hosted))).toBe("http://127.0.0.1:55440/api/status");
+  });
+
+  it("treats the Netlify page as hosted too", async () => {
+    const { serverAddress, apiUrl } = await import("../../src/hosted.js");
+    const netlify = new URL("https://127harness.netlify.app/");
+    expect(serverAddress(netlify)).toBe("http://127.0.0.1:55440");
+    expect(apiUrl("/api/status", serverAddress(netlify))).toBe("http://127.0.0.1:55440/api/status");
+    expect(serverAddress(new URL("https://127harness.netlify.app/?port=58340"))).toBe(
+      "http://127.0.0.1:58340",
+    );
   });
 
   it("reads the server port from the page address", async () => {

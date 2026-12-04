@@ -27,8 +27,8 @@ ROW_CAP = 100
 POLL_INTERVAL_MS = 1000
 FEED_LIMIT = 100
 API_VERSION = 1
-ALLOWED_ORIGIN = "https://whitelicorice.github.io"
-HOSTED_PAGE = "https://whitelicorice.github.io/cmsc-127-harness/"
+ALLOWED_ORIGINS = ("https://127harness.netlify.app", "https://whitelicorice.github.io")
+HOSTED_PAGE = "https://127harness.netlify.app/"
 # The port the launcher tries when CMSC127_PORT is unset.
 DEFAULT_PORT = 55440
 _NO_SCHEMA_MESSAGE = (
@@ -736,11 +736,13 @@ class RequestHandler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
-        # Only the hosted page may read a response from another origin. A
+        # Only a hosted page may read a response from another origin. A
         # browser refuses the read when the header is absent, so any other
-        # site gets nothing.
-        if self.headers.get("Origin") == ALLOWED_ORIGIN:
-            self.send_header("Access-Control-Allow-Origin", ALLOWED_ORIGIN)
+        # site gets nothing. The header echoes the origin that sent the
+        # request, never a wildcard.
+        origin = self.headers.get("Origin")
+        if origin in ALLOWED_ORIGINS:
+            self.send_header("Access-Control-Allow-Origin", origin)
             self.send_header("Vary", "Origin")
         self.end_headers()
         self.wfile.write(body)

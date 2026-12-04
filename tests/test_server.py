@@ -438,7 +438,7 @@ class HarnessPageTests(unittest.TestCase):
     def test_main_opens_the_hosted_page_and_prints_both_addresses(self) -> None:
         """The hosted page opens, and the terminal prints both addresses."""
         server_module = self.load_server()
-        hosted = "https://whitelicorice.github.io/cmsc-127-harness/"
+        hosted = "https://127harness.netlify.app/"
         for port, expected in (
             (55440, hosted),
             (55691, f"{hosted}?port=55691"),
@@ -467,7 +467,7 @@ class HarnessPageTests(unittest.TestCase):
     def test_main_ends_each_printed_address_with_the_address(self) -> None:
         """Each printed URL ends its line, so a pasted address carries no punctuation."""
         server_module = self.load_server()
-        hosted = "https://whitelicorice.github.io/cmsc-127-harness/"
+        hosted = "https://127harness.netlify.app/"
         server = Mock()
         server.server_port = 55691
         server.serve_forever.side_effect = KeyboardInterrupt
@@ -617,23 +617,34 @@ class HarnessPageTests(unittest.TestCase):
         self.assertTrue((ASSET_ROOT / "panelRequest.js").is_file())
 
     def test_allowed_origin_receives_the_cors_header_and_vary(self) -> None:
+        """Each hosted origin gets its own origin echoed back, never a wildcard."""
         self.load_server()
         with running_server(REPOSITORY_ROOT, None) as base_url:
-            request = urllib.request.Request(
-                f"{base_url}/api/changes",
-                headers={"Origin": "https://whitelicorice.github.io"},
-            )
-            with urllib.request.urlopen(request, timeout=3) as response:
-                self.assertEqual(
-                    "https://whitelicorice.github.io",
-                    response.headers.get("Access-Control-Allow-Origin"),
-                )
-                self.assertEqual("Origin", response.headers.get("Vary"))
+            for origin in (
+                "https://127harness.netlify.app",
+                "https://whitelicorice.github.io",
+            ):
+                with self.subTest(origin=origin):
+                    request = urllib.request.Request(
+                        f"{base_url}/api/changes",
+                        headers={"Origin": origin},
+                    )
+                    with urllib.request.urlopen(request, timeout=3) as response:
+                        self.assertEqual(
+                            origin,
+                            response.headers.get("Access-Control-Allow-Origin"),
+                        )
+                        self.assertEqual("Origin", response.headers.get("Vary"))
 
     def test_another_origin_receives_no_cors_header(self) -> None:
         self.load_server()
         with running_server(REPOSITORY_ROOT, None) as base_url:
-            for origin in ("https://example.com", "http://127.0.0.1:55440", "null"):
+            for origin in (
+                "https://example.com",
+                "http://127.0.0.1:55440",
+                "null",
+                "https://127harness.netlify.app.example.com",
+            ):
                 request = urllib.request.Request(
                     f"{base_url}/api/changes", headers={"Origin": origin}
                 )

@@ -13,8 +13,12 @@ const root = resolve(import.meta.dirname, "../..");
 // CMSC127_PAGE_ROOT serves a scratch copy of the page. The red run uses it to
 // remove the fallback sentence and prove that this test catches the loss.
 const publicRoot = resolve(process.env["CMSC127_PAGE_ROOT"] ?? resolve(root, "public"));
-const HOSTED_ORIGIN = "https://whitelicorice.github.io";
-const HOSTED_PAGE = `${HOSTED_ORIGIN}/cmsc-127-harness/`;
+// The same page runs on two hosts: Netlify serves it at the site root, and
+// GitHub Pages serves it under the repository path.
+const HOSTED_SITES = [
+  { origin: "https://127harness.netlify.app", page: "https://127harness.netlify.app/" },
+  { origin: "https://whitelicorice.github.io", page: "https://whitelicorice.github.io/cmsc-127-harness/" },
+] as const;
 const LOCAL_PAGE_ADVICE = "open the local address that the server prints";
 
 const TYPES: Record<string, string> = {
@@ -78,15 +82,15 @@ afterAll(async () => {
 });
 
 describe("WebKit local-page fallback", () => {
-  it("states the local-page fallback when Safari cannot reach the server", async () => {
+  it.each(HOSTED_SITES)("states the local-page fallback when Safari cannot reach the server on $origin", async (site) => {
     const context = await browser.newContext();
     const page: Page = await context.newPage();
     try {
-      await page.route(`${HOSTED_ORIGIN}/**`, (route) => pageFile(new URL(route.request().url()).pathname)
+      await page.route(`${site.origin}/**`, (route) => pageFile(new URL(route.request().url()).pathname)
         .then((file) => (file === null
           ? route.fulfill({ status: 404, body: "missing" })
           : route.fulfill({ status: 200, contentType: file.type, body: file.body }))));
-      await page.goto(`${HOSTED_PAGE}?port=${closedPort}`, { waitUntil: "domcontentloaded" });
+      await page.goto(`${site.page}?port=${closedPort}`, { waitUntil: "domcontentloaded" });
       await page.waitForFunction(
         () => document.querySelectorAll("#panels button").length === 7,
         undefined,

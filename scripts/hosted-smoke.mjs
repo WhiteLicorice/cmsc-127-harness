@@ -4,16 +4,17 @@ import { resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { chromium } from "playwright";
 
-// A student opens the page on GitHub Pages, and the page reaches a server on
-// this computer. This smoke reads the published page, then proves that the
-// page reaches a real `server.py` on 127.0.0.1 and shows a row.
+// A student opens the hosted page on Netlify (mirrored on GitHub Pages), and
+// the page reaches a server on this computer. This smoke reads the published
+// page, then proves that the page reaches a real `server.py` on 127.0.0.1 and
+// shows a row.
 //
 // The published page can be older than the commit under test. With
 // CMSC127_EXPECT_BUILD set, the script polls `version.json` until the page
 // reports that commit, so a pass cannot come from the old site. Without it,
 // the script reports the stamp it sees. A dispatch uses that mode to test the
 // site that is live now.
-const DEFAULT_PAGE = "https://whitelicorice.github.io/cmsc-127-harness/";
+const DEFAULT_PAGE = "https://127harness.netlify.app/";
 const pageUrl = (process.env["CMSC127_HOSTED_URL"] ?? DEFAULT_PAGE).replace(/\/*$/, "/");
 const expectedBuild = (process.env["CMSC127_EXPECT_BUILD"] ?? "").trim().toLowerCase();
 const buildWaitMs = Number(process.env["CMSC127_BUILD_WAIT_MS"] ?? 600_000);

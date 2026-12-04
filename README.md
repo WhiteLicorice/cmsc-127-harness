@@ -127,8 +127,10 @@ and opens the hosted page in the default browser. Each printed line starts
 with a label, such as `Local harness page:`. Copy the address after the
 label, not the whole line. The hosted page loads from the full address the
 script prints, which is
-<https://whitelicorice.github.io/cmsc-127-harness/> with a `?port=` query string
-when the server uses another port. The local address is usually
+<https://127harness.netlify.app/> with a `?port=` query string
+when the server uses another port. The same page also runs at
+<https://whitelicorice.github.io/cmsc-127-harness/> as a fallback mirror. The
+local address is usually
 `http://127.0.0.1:55440/`. Open the local address in the three cases
 under "The Local Page" below. Press Ctrl+C in the terminal to stop the harness
 server. A file from a
@@ -148,9 +150,10 @@ The hosted page is the preferred route. Open the full address that the launcher
 prints, with its query string. Each printed line starts with a label. The
 address ends the line after the label. Copy the address after the label, not
 the whole line. The base address is
-<https://whitelicorice.github.io/cmsc-127-harness/>. A server on another port
+<https://127harness.netlify.app/>. A server on another port
 adds `?port=` and its port, for example
-<https://whitelicorice.github.io/cmsc-127-harness/?port=55441>.
+<https://127harness.netlify.app/?port=55441>. The GitHub Pages mirror serves
+the same page at <https://whitelicorice.github.io/cmsc-127-harness/>.
 
 A page fix reaches you with no new bundle. Your browser downloads the new page
 in the background. The new page loads after the browser saves and activates

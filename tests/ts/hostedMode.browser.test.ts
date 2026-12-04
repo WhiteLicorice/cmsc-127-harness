@@ -8,8 +8,13 @@ import { closeServer } from "./listen";
 
 const root = resolve(import.meta.dirname, "../..");
 const publicRoot = resolve(root, "public");
-const HOSTED_ORIGIN = "https://whitelicorice.github.io";
-const HOSTED_PAGE = `${HOSTED_ORIGIN}/cmsc-127-harness/`;
+// The same page runs on two hosts: Netlify serves it at the site root, and
+// GitHub Pages serves it under the repository path.
+const HOSTED_SITES = [
+  { origin: "https://127harness.netlify.app", page: "https://127harness.netlify.app/" },
+  { origin: "https://whitelicorice.github.io", page: "https://whitelicorice.github.io/cmsc-127-harness/" },
+] as const;
+const HOSTED_PAGE = HOSTED_SITES[1].page;
 const SERVER = "http://127.0.0.1:55440";
 
 // CMSC127_BROWSER chooses the engine. Chromium is the default, so a run
@@ -26,7 +31,9 @@ if (engine === undefined) {
 // answers every request itself, so the other engines need no grant.
 async function grantLoopback(context: import("playwright").BrowserContext): Promise<void> {
   if (engineName === "chromium") {
-    await context.grantPermissions(["local-network-access"], { origin: HOSTED_ORIGIN });
+    for (const site of HOSTED_SITES) {
+      await context.grantPermissions(["local-network-access"], { origin: site.origin });
+    }
   }
 }
 
@@ -101,6 +108,14 @@ async function fulfilPage(route: import("playwright").Route, url: string): Promi
   await route.fulfill({ status: 200, contentType: file.type, body: file.body });
 }
 
+// Serve the page files on every hosted origin. A load from either origin reads
+// the same bytes.
+async function routeHostedPages(page: Page): Promise<void> {
+  for (const site of HOSTED_SITES) {
+    await page.route(`${site.origin}/**`, (route) => fulfilPage(route, route.request().url()));
+  }
+}
+
 beforeAll(async () => {
   ensureBuilt();
   server = createServer((request, response) => {
@@ -128,18 +143,22 @@ afterAll(async () => {
   await closeServer(server);
 });
 
-async function hostedPage(status: unknown): Promise<{ page: Page; requested: string[] }> {
+async function hostedPage(
+  status: unknown,
+  site: (typeof HOSTED_SITES)[number] = HOSTED_SITES[1],
+): Promise<{ page: Page; requested: string[] }> {
   const context = await browser.newContext();
+  await grantLoopback(context);
   const page = await context.newPage();
   const requested: string[] = [];
-  await page.route(`${HOSTED_ORIGIN}/**`, (route) => fulfilPage(route, route.request().url()));
+  await routeHostedPages(page);
   await page.route(`${SERVER}/api/**`, (route) => {
     const url = new URL(route.request().url());
     requested.push(route.request().url());
     const body = url.pathname === "/api/status" ? status : apiBody(url.pathname);
     return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(body) });
   });
-  await page.goto(HOSTED_PAGE, { waitUntil: "domcontentloaded" });
+  await page.goto(site.page, { waitUntil: "domcontentloaded" });
   await page.waitForFunction(
     () => document.querySelectorAll("#panels button").length === 7,
     undefined,
@@ -170,7 +189,7 @@ async function htmlServer(): Promise<{ page: Page; port: number; close: () => Pr
   // the thing under test.
   await grantLoopback(context);
   const page = await context.newPage();
-  await page.route(`${HOSTED_ORIGIN}/**`, (route) => fulfilPage(route, route.request().url()));
+  await routeHostedPages(page);
   await page.goto(`${HOSTED_PAGE}?port=${address.port}`, { waitUntil: "domcontentloaded" });
   await page.waitForFunction(
     () => document.querySelectorAll("#panels button").length === 7,
@@ -236,15 +255,16 @@ describe("local page", () => {
 
 describe("hosted page", () => {
   it("names every asset relative to the page", async () => {
-    // Pages serves the page under /cmsc-127-harness/. A root-absolute asset
-    // path asks for the account root and finds nothing.
+    // Pages serves the page under /cmsc-127-harness/, and Netlify serves it at
+    // the site root. On either host, a root-absolute asset path asks for the
+    // host root and can find nothing.
     const page = await readFile(resolve(publicRoot, "index.html"), "utf-8");
     const references = [...page.matchAll(/(?:src|href)="([^"]+)"/g)].map((match) => match[1]);
     expect(references.filter((value) => value?.startsWith("/"))).toEqual([]);
   });
 
-  it("waits for the Connect click before it polls", async () => {
-    const { page, requested } = await hostedPage(STATUS_OK);
+  it.each(HOSTED_SITES)("waits for the Connect click before it polls on $origin", async (site) => {
+    const { page, requested } = await hostedPage(STATUS_OK, site);
     const status = page.locator("#panel-content");
     expect(await status.textContent()).toContain(
       "Start the harness server on your computer, then click Connect.",
@@ -271,8 +291,8 @@ describe("hosted page", () => {
     await page.context().close();
   }, 60_000);
 
-  it("polls the loopback server after the click", async () => {
-    const { page, requested } = await hostedPage(STATUS_OK);
+  it.each(HOSTED_SITES)("polls the loopback server after the click on $origin", async (site) => {
+    const { page, requested } = await hostedPage(STATUS_OK, site);
     await page.getByRole("button", { name: "Connect", exact: true }).click();
     await page.waitForFunction(
       () => (document.querySelector("#poll-summary")?.textContent ?? "").startsWith("Last table poll:"),
@@ -297,7 +317,7 @@ describe("hosted page", () => {
         return original(handler, timeout, ...args);
       }) as typeof window.setInterval;
     });
-    await page.route(`${HOSTED_ORIGIN}/**`, (route) => fulfilPage(route, route.request().url()));
+    await routeHostedPages(page);
     let statusRequests = 0;
     let changesRequests = 0;
     let releaseStatus: () => void = () => undefined;
@@ -354,7 +374,7 @@ describe("hosted page", () => {
     const context = await browser.newContext();
     await grantLoopback(context);
     const page = await context.newPage();
-    await page.route(`${HOSTED_ORIGIN}/**`, (route) => fulfilPage(route, route.request().url()));
+    await routeHostedPages(page);
     let statusRequests = 0;
     await page.route(`${SERVER}/api/**`, (route) => {
       const url = new URL(route.request().url());
@@ -458,7 +478,7 @@ describe("hosted page", () => {
     await grantLoopback(context);
     const page = await context.newPage();
     try {
-      await page.route(`${HOSTED_ORIGIN}/**`, (route) => fulfilPage(route, route.request().url()));
+      await routeHostedPages(page);
       await page.goto(`${HOSTED_PAGE}?port=${address.port}`, { waitUntil: "domcontentloaded" });
       await page.waitForFunction(
         () => document.querySelectorAll("#panels button").length === 7,
@@ -530,7 +550,7 @@ describe("hosted page", () => {
     await grantLoopback(context);
     const page = await context.newPage();
     try {
-      await page.route(`${HOSTED_ORIGIN}/**`, (route) => fulfilPage(route, route.request().url()));
+      await routeHostedPages(page);
       await page.goto(`${HOSTED_PAGE}?port=${address.port}`, { waitUntil: "domcontentloaded" });
       await page.waitForFunction(
         () => document.querySelectorAll("#panels button").length === 7,

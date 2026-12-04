@@ -1,7 +1,10 @@
-// The hosted page runs on GitHub Pages and calls a server on this computer.
-// The local page sends every request to its own origin.
+// The hosted page runs on Netlify and on GitHub Pages, and calls a server on
+// this computer. The local page sends every request to its own origin.
 
-export const HOSTED_ORIGIN = "https://whitelicorice.github.io";
+export const HOSTED_ORIGINS: readonly string[] = [
+  "https://127harness.netlify.app",
+  "https://whitelicorice.github.io",
+];
 export const DEFAULT_SERVER_ADDRESS = "http://127.0.0.1:55440";
 
 export const CONNECT_PROMPT =
@@ -45,7 +48,7 @@ declare global {
 export function isHostedPage(
   loc: Location | undefined = typeof window === "undefined" ? undefined : window.location,
 ): boolean {
-  return loc?.origin === HOSTED_ORIGIN;
+  return loc !== undefined && HOSTED_ORIGINS.includes(loc.origin);
 }
 
 // The address of the server this page talks to. The local page has none: it

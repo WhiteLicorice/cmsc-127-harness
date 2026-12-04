@@ -16,26 +16,26 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function stubPage(origin: string, hasController: boolean): PageStub {
+function stubPage(origin: string, hasController: boolean, path = "/cmsc-127-harness/"): PageStub {
   const registered: Registration[] = [];
   const appended: Appended[] = [];
   const listeners = new Map<string, () => void>();
-  vi.stubGlobal("window", { location: new URL(`${origin}/cmsc-127-harness/`) });
+  vi.stubGlobal("window", { location: new URL(`${origin}${path}`) });
   vi.stubGlobal("navigator", {
     serviceWorker: {
       register: async (scriptURL: string) => {
         registered.push({ scriptURL });
-        return { scope: `${origin}/cmsc-127-harness/`, state: "installing" };
+        return { scope: `${origin}${path}`, state: "installing" };
       },
       addEventListener: (type: string, listener: () => void) => {
         listeners.set(type, listener);
       },
-      controller: hasController ? { scriptURL: `${origin}/cmsc-127-harness/service-worker.js` } : null,
+      controller: hasController ? { scriptURL: `${origin}${path}service-worker.js` } : null,
       ready: Promise.resolve({ active: null }),
     },
   });
   vi.stubGlobal("document", {
-    baseURI: `${origin}/cmsc-127-harness/`,
+    baseURI: `${origin}${path}`,
     body: { append: (node: Appended) => appended.push(node) },
     querySelector: () => null,
     createElement: () => {
@@ -81,6 +81,19 @@ describe("registerOfflineWorker", () => {
 
     expect(page.registered).toEqual([
       { scriptURL: "https://whitelicorice.github.io/cmsc-127-harness/service-worker.js" },
+    ]);
+  });
+
+  it("registers the worker on the Netlify page at the site root", async () => {
+    vi.resetModules();
+    const page = stubPage("https://127harness.netlify.app", false, "/");
+    const { registerOfflineWorker } = await import("../../src/offline.js");
+
+    registerOfflineWorker();
+    await Promise.resolve();
+
+    expect(page.registered).toEqual([
+      { scriptURL: "https://127harness.netlify.app/service-worker.js" },
     ]);
   });
 

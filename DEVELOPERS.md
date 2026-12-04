@@ -15,8 +15,8 @@ TypeScript.
   and its license.
 - `app.js`, `panelRegistry.js`, `panelRequest.js`, and `panels/*.js`, the
   compiled TypeScript modules.
-- `version.json`, the build stamp that the Pages workflow writes from
-  `GITHUB_SHA`. The repository does not track it.
+- `version.json`, the build stamp that the Pages and Netlify workflows write
+  from `GITHUB_SHA`. The repository does not track it.
 
 The Python server uses the packages in `requirements.txt`. Install Node.js
 26.13.1 and npm 11.20.0 before the build. Then run two commands from the
@@ -159,13 +159,34 @@ Then it starts `server.py` on a local port, clicks Connect, and checks the
 Status panel and the row. Without `CMSC127_EXPECT_BUILD`, it tests the site
 that is live now. It records the build it finds. With the variable set, the
 script polls the page's `version.json` until the page reports that commit, then
-runs. The Pages workflow writes `version.json` with the commit that built the
-page, so a pass cannot come from an older deploy.
+runs. The Pages and Netlify workflows write `version.json` with the commit that
+built the page, so a pass cannot come from an older deploy. The smoke opens
+<https://127harness.netlify.app/> by default. Set `CMSC127_HOSTED_URL` to
+<https://whitelicorice.github.io/cmsc-127-harness/> to smoke the Pages mirror.
 
 The WSL route uses Ubuntu 24.04.5, Python 3.15.2, and PostgreSQL 18.7. The
 harness requires Python 3.15.x and PostgreSQL 18 on every platform. The doctors
 and the Block 1 checker reject Python 3.16. On WSL, `psql` and `pg_isready` are
 on `PATH`.
+
+## Deploy the Hosted Page
+
+The hosted page runs on Netlify at <https://127harness.netlify.app/>. The site
+name is `127harness`, created on the owner's account with
+`netlify sites:create --name 127harness`. `.github/workflows/netlify.yml`
+deploys `public/` to that site on each push to `main`, the same way
+`.github/workflows/pages.yml` deploys the mirror to GitHub Pages at
+<https://whitelicorice.github.io/cmsc-127-harness/>. The Netlify workflow needs
+two repository secrets that only the owner sets:
+
+```bash
+gh secret set NETLIFY_SITE_ID --repo WhiteLicorice/cmsc-127-harness --body '<site id from sites:create>'
+gh secret set NETLIFY_AUTH_TOKEN --repo WhiteLicorice/cmsc-127-harness  # paste a personal access token from the Netlify UI
+```
+
+A manual first deploy from a worktree runs
+`NETLIFY_SITE_ID=<site id> netlify deploy --prod --dir=public` after
+`npm run build`, `npm run build:offline`, and the `version.json` stamp.
 
 ## Test the Runner
 

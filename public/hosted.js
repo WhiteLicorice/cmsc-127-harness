@@ -1,6 +1,9 @@
-// The hosted page runs on GitHub Pages and calls a server on this computer.
-// The local page sends every request to its own origin.
-export const HOSTED_ORIGIN = "https://whitelicorice.github.io";
+// The hosted page runs on Netlify and on GitHub Pages, and calls a server on
+// this computer. The local page sends every request to its own origin.
+export const HOSTED_ORIGINS = [
+    "https://127harness.netlify.app",
+    "https://whitelicorice.github.io",
+];
 export const DEFAULT_SERVER_ADDRESS = "http://127.0.0.1:55440";
 export const CONNECT_PROMPT = "Start the harness server on your computer, then click Connect.";
 // Every panel except Status has no Connect button, so its prompt names the
@@ -23,7 +26,7 @@ export function unreachableMessage(address) {
 // without the field predates it and counts as older than the minimum.
 export const MINIMUM_API_VERSION = 1;
 export function isHostedPage(loc = typeof window === "undefined" ? undefined : window.location) {
-    return loc?.origin === HOSTED_ORIGIN;
+    return loc !== undefined && HOSTED_ORIGINS.includes(loc.origin);
 }
 // The address of the server this page talks to. The local page has none: it
 // sends relative requests to the server that served it.

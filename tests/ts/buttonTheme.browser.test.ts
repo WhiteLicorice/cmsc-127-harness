@@ -16,8 +16,12 @@ import { closeServer } from "./listen";
 
 const root = resolve(import.meta.dirname, "../..");
 const publicRoot = resolve(root, "public");
-const HOSTED_ORIGIN = "https://whitelicorice.github.io";
-const HOSTED_PAGE = `${HOSTED_ORIGIN}/cmsc-127-harness/`;
+// The same page runs on two hosts: Netlify serves it at the site root, and
+// GitHub Pages serves it under the repository path.
+const HOSTED_SITES = [
+  { origin: "https://127harness.netlify.app", page: "https://127harness.netlify.app/" },
+  { origin: "https://whitelicorice.github.io", page: "https://whitelicorice.github.io/cmsc-127-harness/" },
+] as const;
 const THEMES = [
   "upv-light", "upv-dark", "github-light", "github-dark", "one-dark", "nord",
   "solarized-light", "solarized-dark", "catppuccin-latte", "catppuccin-mocha",
@@ -76,17 +80,22 @@ afterAll(async () => {
   await closeServer(server);
 });
 
-async function openHosted(context: BrowserContext): Promise<Page> {
+async function openHosted(
+  context: BrowserContext,
+  site: (typeof HOSTED_SITES)[number] = HOSTED_SITES[1],
+): Promise<Page> {
   const page = await context.newPage();
-  await context.route(`${HOSTED_ORIGIN}/**`, async (route) => {
-    const file = await pageFile(new URL(route.request().url()).pathname);
-    if (file === null) {
-      await route.fulfill({ status: 404, body: "missing" });
-      return;
-    }
-    await route.fulfill({ status: 200, contentType: file.type, body: file.body });
-  });
-  await page.goto(HOSTED_PAGE, { waitUntil: "domcontentloaded" });
+  for (const hosted of HOSTED_SITES) {
+    await context.route(`${hosted.origin}/**`, async (route) => {
+      const file = await pageFile(new URL(route.request().url()).pathname);
+      if (file === null) {
+        await route.fulfill({ status: 404, body: "missing" });
+        return;
+      }
+      await route.fulfill({ status: 200, contentType: file.type, body: file.body });
+    });
+  }
+  await page.goto(site.page, { waitUntil: "domcontentloaded" });
   await page.waitForFunction(
     () => document.querySelector("[data-action='connect']") !== null,
     undefined,
@@ -255,4 +264,19 @@ describe("themed buttons", () => {
       await context.close();
     }
   }, 180_000);
+
+  it("paints the Connect button from its theme tokens on the Netlify origin", async () => {
+    const context = await browser.newContext({ colorScheme: "dark", viewport: { width: 1280, height: 900 } });
+    try {
+      const page = await openHosted(context, HOSTED_SITES[0]);
+      const { paint: base, tokens, body } = await paint(page, "upv-dark");
+      expect(base.background).toBe(tokens["surface-2"]);
+      expect(base.color).toBe(tokens["text"]);
+      expect(base.border).toBe(tokens["border"]);
+      expect(base.fontFamily).toBe(body);
+      expect(contrast(base.color, base.background)).toBeGreaterThanOrEqual(4.5);
+    } finally {
+      await context.close();
+    }
+  }, 60_000);
 });
