@@ -248,7 +248,8 @@ runner tag.
 
 ### Release Steps for the Hosted Page
 
-Before course material names the Netlify page, finish these steps in order:
+Before the course material lists the Netlify address, finish these steps in
+order:
 
 1. The harness tag, in the order above. The server change that allows the
    Netlify origin needs no starter change on its own.
@@ -257,7 +258,7 @@ Before course material names the Netlify page, finish these steps in order:
    `CMSC 127/Laboratory/make-bootcamp-bundles.sh`, which copies `server.py`,
    `start.sh`, and `public/` from the harness checkout into
    `CMSC 127/Laboratory/b1/dist/bundle/`.
-4. The course links that name the hosted page:
+4. The course links that list the hosted page:
    `CMSC 127/Laboratory/b1/cmsc-127-b1.md` and
    `CMSC 127/Laboratory/policy/cmsc-127-lab-policy.md`.
 

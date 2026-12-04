@@ -130,7 +130,7 @@ script prints. Harness server v1.41 and later print
 <https://127harness.netlify.app/> with a `?port=` query string
 when the server uses another port. A server from an earlier release prints
 the mirror address <https://whitelicorice.github.io/cmsc-127-harness/>
-instead, and the mirror is the hosted page for that server. The same page
+instead. The mirror is the hosted page for that server. The same page
 also runs at the mirror address. Use the mirror when the script prints its
 address. The local address is usually
 `http://127.0.0.1:55440/`. Open the local address in the three cases
@@ -198,12 +198,12 @@ Open the Status panel and check that it lists the harness server and the
 database. The local page sends its requests to the server that served it.
 
 The hosted page states its own rule. The Netlify page requires harness server
-v1.41 or later, and the mirror requires v1.33 or later. A harness server the
+v1.41 or later. On the mirror, the rule is v1.33 or later. A harness server the
 page can read, but that has no supported version, shows `This harness server is
 too old for the hosted page. Use the local page that the server prints.` A
 harness server the page cannot read shows the connection message, which gives
 the rule for the page you opened and the local address. A server older than
-that rule, and a stopped harness server, take that path.
+that rule takes that path. A stopped harness server takes it too.
 
 #### The Seven Panels
 
