@@ -191,8 +191,9 @@ Harness tag `v1.37` has incorrect protected-file hashes for `check.sh` and
 Harness tags `v1.9` to `v1.12` fail their self-tests on Ubuntu and macOS. No
 fork pins those tags.
 
-For a release, push the refs in this order. No pushed branch or tag may point
-at a tag that doesn't exist yet.
+For a release, push the refs in this order. Keep the student branch off the
+new commit until the harness tag exists, so no student is directed at a missing
+runner tag.
 
 1. On the starter repository, commit `check.sh` and
    `.github/workflows/check.yml` with the new runner tag. Push the commit to a
@@ -213,8 +214,10 @@ at a tag that doesn't exist yet.
 
 Each tag points at the other. The starter tag's `check.sh` fetches the harness
 tag. The harness pin test checks out the starter tag named by `STARTER_REF`.
-With this order, every pushed branch and tag points at only tags that exist by
-the time a run or a student reaches it. In the v1.40 release the starter tag
+With this order, neither the harness pin run nor the student branch reaches a
+tag before it exists. A candidate branch whose name matches `t*` starts a Check
+run in step 1 that fails until step 3. Name the candidate branch another way to
+skip that run. In the v1.40 release the starter tag
 `v1.40` (2d723bf, tagged 2026-11-27 17:02:42Z) was pushed before the harness
 tag `v1.40` (62fcad1, tagged 2026-11-27 17:37:00Z), so the starter repository's
 Check run on that push failed until the harness tag existed: `check.sh` exits
