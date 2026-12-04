@@ -84,8 +84,7 @@ environment or the database URL.
 
 The harness has a web page that shows your database while you work. It also
 compares your entity-relationship diagram (ERD) with the live schema, shows the
-last result from `bash check.sh`, and reports a missing tool. A group is two
-students who work together, or three when the enrollment is odd.
+last result from `bash check.sh`, and reports a missing tool.
 
 ### The Harness Page
 
