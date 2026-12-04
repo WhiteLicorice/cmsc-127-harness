@@ -53,12 +53,12 @@ The page project uses these tool versions:
 
 ## Install and Test
 
-Start PostgreSQL first. Use a disposable database and a role with the
-privileges the full suite needs. Every run makes a scratch database. The tests
-also create databases and roles. Give the role `CREATEDB` and `CREATEROLE`.
-Create the disposable database owned by that role. `CREATEDB` and `CREATEROLE`
-alone don't give the role `CREATE` in the database's `public` schema, which the
-tests need. The tests drop the schemas `t04_compare`,
+Start PostgreSQL first. Use a disposable database and a `SUPERUSER` role, such
+as the default `postgres` role. The full suite needs `SUPERUSER` because two
+tests lock `pg_database`, and on PostgreSQL 16 and later a `CREATEROLE` role
+can't `SET ROLE` to a role it creates. Every run makes a scratch database. The
+tests also create databases and roles. Create the disposable database owned by
+that role. The tests drop the schemas `t04_compare`,
 `t04_empty`, and `t04_search_first`. They also drop the table
 `public.t04_default`.
 
@@ -191,31 +191,33 @@ Harness tag `v1.37` has incorrect protected-file hashes for `check.sh` and
 Harness tags `v1.9` to `v1.12` fail their self-tests on Ubuntu and macOS. No
 fork pins those tags.
 
-For a release, push the refs in this order.
+For a release, push the refs in this order. No pushed branch or tag may point
+at a tag that doesn't exist yet.
 
 1. On the starter repository, commit `check.sh` and
    `.github/workflows/check.yml` with the new runner tag. Push the commit to a
    candidate branch and verify the harness against it: check out the branch,
    point `CMSC127_STARTER_DIR` at the checkout, compute the protected hashes
    from the two committed files, and run the pin test. Keep the candidate off
-   the student branch and off any tag until step 3, so no student is directed
-   at a runner tag that doesn't exist yet.
-2. Create the starter tag on the candidate commit and push the tag. Then push
-   the commit to the student branch.
+   the student branch until step 4 and off any tag until step 2, so no student
+   is directed at a runner tag that doesn't exist yet.
+2. Create the starter tag on the candidate commit and push the tag. Don't push
+   to the student branch yet.
 3. On the harness, commit the hashes in `protected.json`, set `STARTER_REF` in
    `.github/workflows/tests.yml` and `.github/workflows/test.yml` to the
    starter tag in the same commit, create the harness tag on that commit, and
    push it. The pin test compares `protected.json` with the tree checked out at
    `STARTER_REF`, so the variable and the hashes move in one commit.
+4. Push the starter commit to the student branch. The student branch's Check
+   run fetches the harness tag that step 3 pushed.
 
 Each tag points at the other. The starter tag's `check.sh` fetches the harness
 tag. The harness pin test checks out the starter tag named by `STARTER_REF`.
-No push order makes every pushed branch and tag point at a tag that already
-exists. Whichever tag is pushed first leaves one run red until the second is
-pushed. In the v1.40 release the starter tag `v1.40` (2d723bf, tagged
-2026-11-27 17:02:42Z)
-was pushed before the harness tag `v1.40` (62fcad1, tagged 2026-11-27
-17:37:00Z), so the starter repository's Check run on that push failed until the
-harness tag existed: `check.sh` exits before Python when it can't fetch the
-pinned runner tag. Rerun that failed run with `gh run rerun <run-id>` in
+With this order, every pushed branch and tag points at only tags that exist by
+the time a run or a student reaches it. In the v1.40 release the starter tag
+`v1.40` (2d723bf, tagged 2026-11-27 17:02:42Z) was pushed before the harness
+tag `v1.40` (62fcad1, tagged 2026-11-27 17:37:00Z), so the starter repository's
+Check run on that push failed until the harness tag existed: `check.sh` exits
+before Python when it can't fetch the pinned runner tag. Rerun a run that
+failed this way with `gh run rerun <run-id>` in
 `WhiteLicorice/cmsc-127-lab-starter` after the harness tag is pushed.

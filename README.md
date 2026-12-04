@@ -88,7 +88,8 @@ environment or the database URL from step 4.
    it in the URL. For example, write `@` as `%40`.
 5. Start the harness server. Run `bash start.sh`. The script prints the hosted
    and local addresses and opens the hosted page in your default browser. Each
-   printed address ends its line, so copy the whole line. The hosted page is
+   printed line starts with a label, such as `Hosted harness page:`. Copy the
+   address after the label, not the whole line. The hosted page is
    the preferred route. Open the full hosted address that the script prints,
    including the `?port=...` part when it prints one. Use Chrome or Edge, or
    Firefox 151 or later. On the hosted page, click `Connect` in the Status
@@ -122,9 +123,10 @@ this bundle. Download the bundle again and unzip the whole folder.` and stops
 with a nonzero status.
 
 The script starts the harness server, prints the hosted and local addresses,
-and opens the hosted page in the default browser. Each printed address ends its
-line, so the address is the whole line. The hosted page loads from
-the full address the script prints, which is
+and opens the hosted page in the default browser. Each printed line starts
+with a label, such as `Local harness page:`. Copy the address after the
+label, not the whole line. The hosted page loads from the full address the
+script prints, which is
 <https://whitelicorice.github.io/cmsc-127-harness/> with a `?port=` query string
 when the server uses another port. The local address is usually
 `http://127.0.0.1:55440/`. Open the local address in the three cases
@@ -143,8 +145,9 @@ started the harness server. The Checks panel shows the last result from
 #### Open the Page
 
 The hosted page is the preferred route. Open the full address that the launcher
-prints, with its query string. The launcher prints each address at the end of
-its own line, so the address ends the line. The base address is
+prints, with its query string. Each printed line starts with a label. The
+address ends the line after the label. Copy the address after the label, not
+the whole line. The base address is
 <https://whitelicorice.github.io/cmsc-127-harness/>. A server on another port
 adds `?port=` and its port, for example
 <https://whitelicorice.github.io/cmsc-127-harness/?port=55441>.
@@ -178,8 +181,9 @@ in three cases:
 - The harness server is older than v1.33.
 - The machine is offline before the hosted page saves its copy.
 
-The launcher prints the local address at the end of its line, so the address
-ends the line. The local page polls on its own and has no `Connect` control.
+Each printed line starts with a label. The local address ends its line after
+the label. Copy the address after the label, not the whole line. The local
+page polls on its own and has no `Connect` control.
 Open the Status panel and check that it lists the harness server and the
 database. The local page sends its requests to the server that served it.
 
@@ -286,9 +290,10 @@ line. On a schema with no tables, it prints the missing-tables message described
 below.
 
 Pass a Psycopg or pg8000 connection, the text inside a Mermaid fence, and an
-optional schema. The listing below shows a Mermaid fence: an `erDiagram`
-block. Psycopg and pg8000 are the two drivers you can pass, the libraries that
-let Python talk to PostgreSQL. A connection is the open link that one driver
+optional schema. The listing below passes the `erDiagram` block, without the
+fence lines. Psycopg and pg8000 are the two drivers you can pass, the libraries
+that let Python talk to PostgreSQL. A connection is the open link that one
+driver
 makes to your database:
 
 ```python
@@ -342,10 +347,10 @@ Each group's project folder has one `./check.sh` entry point. The first run
 fetches a fixed runner tag by its full Git reference and keeps it in the local
 cache. Later runs use the cache and need no network access.
 
-Set `CMSC127_DATABASE_URL` in the shell before you run the checks. Use a local
-PostgreSQL role that can create and drop databases and roles (the `CREATEDB`
-and `CREATEROLE` privileges). The runner connects to the database named in the
-URL, so that database must exist and accept the connection. It uses that
+Set `CMSC127_DATABASE_URL` in the shell before you run the checks. Use the
+superuser role from Block 1: `postgres` on Windows and Linux, or your own
+account on macOS. The runner connects to the database named in the URL, so
+that database must exist and accept the connection. It uses that
 connection to create a new scratch database for each run. A scratch database is
 a temporary database for one run. The checks run against it. The runner
 applies migrations in filename order, then calls `./run prepare` to load data.
