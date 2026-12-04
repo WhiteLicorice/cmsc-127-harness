@@ -93,6 +93,10 @@ FRAGMENT_PATTERNS = [
     r"^  actual:   ",
     r"^  \{text\}$",
     r"^Open this address in your browser: ",
+    # Address lines end with the URL itself, so a pasted address carries no
+    # terminal punctuation into ?port= or the local path.
+    r"^Hosted harness page: ",
+    r"^Local harness page: ",
 ]
 
 
