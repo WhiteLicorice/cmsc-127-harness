@@ -53,9 +53,22 @@ The page project uses these tool versions:
 
 ## Install and Test
 
-Start PostgreSQL first. Use a disposable database and a role that can create
-schemas and tables. The tests drop the schemas `t04_compare`, `t04_empty`, and
-`t04_search_first`. They also drop the table `public.t04_default`.
+Start PostgreSQL first. Use a disposable database and a role with the
+privileges the full suite needs. Every run makes a scratch database. The tests
+also create databases and roles. Give the role `CREATEDB` and `CREATEROLE`. The
+tests drop the schemas `t04_compare`,
+`t04_empty`, and `t04_search_first`. They also drop the table
+`public.t04_default`.
+
+A default PostgreSQL install listens on port 5432. Use your own server's host,
+port, database, role, and password in both kinds of connection settings. In
+`CMSC127_DATABASE_URL`, they sit in the URL itself:
+
+    postgresql://your_role:your_password@127.0.0.1:your_port/your_database
+
+In the `PG*` variables, each value gets its own variable: `PGHOST` for the
+host, `PGPORT` for the port, `PGUSER` for the role, `PGPASSWORD` for the
+password, and `PGDATABASE` for the database.
 
 The Python tests read the compiled page in `public/`. Run `npm ci` and
 `npm run build` before the Python tests.
@@ -68,18 +81,19 @@ py -3.15 -m venv .venv
 python -m pip install -r requirements.txt
 npm ci
 npm run build
-$env:CMSC127_DATABASE_URL = 'postgresql://postgres:password@127.0.0.1:55435/postgres'
+$env:CMSC127_DATABASE_URL = 'postgresql://your_role:your_password@127.0.0.1:your_port/your_database'
 $env:PGHOST = '127.0.0.1'
-$env:PGPORT = '55435'
-$env:PGUSER = 'postgres'
-$env:PGPASSWORD = 'password'
-$env:PGDATABASE = 'postgres'
+$env:PGPORT = 'your_port'
+$env:PGUSER = 'your_role'
+$env:PGPASSWORD = 'your_password'
+$env:PGDATABASE = 'your_database'
 python -m unittest discover --start-directory tests --top-level-directory . --verbose
 ```
 
-Replace `password` with the password for the disposable database. Use
-`postgresql://postgres@127.0.0.1:55435/postgres` when local trust allows a
-connection without a password.
+Replace `your_port`, `your_database`, `your_role`, and `your_password` with
+your own values in both `CMSC127_DATABASE_URL` and the `PG*` variables. Use
+`postgresql://your_role@127.0.0.1:your_port/your_database` when local trust
+allows a connection without a password.
 
 In WSL, Linux, or macOS, install the drivers and set the connection variables:
 
@@ -89,12 +103,12 @@ source .venv/bin/activate
 python -m pip install -r requirements.txt
 npm ci
 npm run build
-export CMSC127_DATABASE_URL='postgresql://postgres:password@127.0.0.1:55435/postgres'
+export CMSC127_DATABASE_URL='postgresql://your_role:your_password@127.0.0.1:your_port/your_database'
 export PGHOST=127.0.0.1
-export PGPORT=55435
-export PGUSER=postgres
-export PGPASSWORD=password
-export PGDATABASE=postgres
+export PGPORT=your_port
+export PGUSER=your_role
+export PGPASSWORD=your_password
+export PGDATABASE=your_database
 python -m unittest discover --start-directory tests --top-level-directory . --verbose
 ```
 
@@ -146,8 +160,8 @@ a release.
 The harness self-tests use a separate scratch database. Run them from a starter
 checkout: `cd` to the `cmsc-127-lab-starter` directory and run
 `./check.sh --self-test`. Keep `CMSC127_RUNNER_DIR` pointed at this harness
-checkout, so the self-test exercises the code under development. The GitHub
-workflow runs the self-tests and the same staged checks from a clean checkout on
+checkout, so the self-test exercises the code under development. The Tests
+workflow runs `bash ./check.sh --self-test` from a clean starter checkout on
 Ubuntu, macOS, and Windows.
 
 ## Release History and Order
@@ -162,7 +176,11 @@ Harness tags `v1.9` to `v1.12` fail their self-tests on Ubuntu and macOS. No
 fork pins those tags.
 
 For a release, first commit and push the starter `check.sh` and
-`.github/workflows/check.yml` with the new runner tag. Then compute both hashes
-from those committed files. Commit the hashes in `protected.json`. Set
+`.github/workflows/check.yml` with the new runner tag. Then create the starter
+tag on that commit and push the tag. Both harness workflows check out
+`STARTER_REF`, so the starter tag must exist and be pushed before they run.
+Then compute both hashes from those committed files. Commit the hashes in
+`protected.json`. Set
 `STARTER_REF` in `.github/workflows/tests.yml` and `.github/workflows/test.yml`
-to the starter tag that carries those files. Then create the harness tag.
+to the starter tag that carries those files. Then create the harness tag and
+push it.
