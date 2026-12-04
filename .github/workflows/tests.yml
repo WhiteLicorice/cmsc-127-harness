@@ -13,7 +13,7 @@ env:
   # The starter release that this harness release protects. Bump this tag with
   # the starter release, as DEVELOPERS.md says. The pin test below compares
   # protected.json with the tree at this tag, so a missed bump fails the run.
-  STARTER_REF: v1.40
+  STARTER_REF: v1.42
 
 jobs:
   ubuntu:
