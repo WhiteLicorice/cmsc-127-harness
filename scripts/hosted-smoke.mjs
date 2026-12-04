@@ -213,6 +213,17 @@ try {
   record(`status: ${statusText.replace(/\s+/g, " ").trim()}`);
   await page.screenshot({ path: resolve(artifactRoot, "01-status.png"), fullPage: true });
 
+  // The offline worker must store a verified snapshot on the live page too. A
+  // host that rewrites the served bytes fails this wait, because the worker's
+  // hash check then rejects the page and never stores the snapshot.
+  await page.waitForFunction(
+    () => (document.querySelector(".offline-saved")?.textContent ?? "")
+      .includes("Saved for offline use."),
+    undefined,
+    { timeout: 60_000 },
+  );
+  record("offline: the Status panel shows \"Saved for offline use.\"");
+
   await page.getByRole("button", { name: "Tables", exact: true }).click();
   await page.waitForFunction(
     (name) => (document.querySelector("#panel-content")?.textContent ?? "").includes(name),

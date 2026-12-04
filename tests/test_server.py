@@ -644,6 +644,7 @@ class HarnessPageTests(unittest.TestCase):
                 "http://127.0.0.1:55440",
                 "null",
                 "https://127harness.netlify.app.example.com",
+                "https://evil127harness.netlify.app",
             ):
                 request = urllib.request.Request(
                     f"{base_url}/api/changes", headers={"Origin": origin}

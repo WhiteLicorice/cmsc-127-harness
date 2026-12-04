@@ -16,21 +16,38 @@ export const TOO_OLD_MESSAGE = "This harness server is too old for the hosted pa
 // therefore asserts no cause. It names the minimum release and the local
 // route, and it asks about permission only as a condition. A readable response
 // from an unsupported server still gets the exact version message.
-export const MINIMUM_RELEASE_MESSAGE = "The hosted page requires harness server v1.33 or later.";
+//
+// The minimum release depends on the page's own origin. The Netlify page needs
+// a server that allows the Netlify origin, which the v1.41 release adds. The
+// Pages mirror keeps the v1.33 rule. A server from a release before v1.41
+// prints the Pages address, and the mirror is the hosted page for it.
+export const MINIMUM_RELEASE_BY_ORIGIN = {
+    "https://127harness.netlify.app": "v1.41",
+    "https://whitelicorice.github.io": "v1.33",
+};
 export const LOCAL_PAGE_ADVICE = "For an earlier release, open the local address that the server prints.";
 export const PERMISSION_ADVICE = "If the browser asks for permission to connect to your computer, allow it.";
-export function unreachableMessage(address) {
-    return `The page can't reach the harness server at ${address}. ${MINIMUM_RELEASE_MESSAGE} ${LOCAL_PAGE_ADVICE} ${PERMISSION_ADVICE}`;
+export function pageLocation() {
+    return typeof window === "undefined" ? undefined : window.location;
+}
+export function minimumRelease(loc = pageLocation()) {
+    if (loc === undefined)
+        return "v1.33";
+    return MINIMUM_RELEASE_BY_ORIGIN[loc.origin] ?? "v1.33";
+}
+export function unreachableMessage(address, loc = pageLocation()) {
+    const release = minimumRelease(loc);
+    return `The page can't reach the harness server at ${address}. The hosted page requires harness server ${release} or later. ${LOCAL_PAGE_ADVICE} ${PERMISSION_ADVICE}`;
 }
 // Release 1 is the first API release that reports the version field. A server
 // without the field predates it and counts as older than the minimum.
 export const MINIMUM_API_VERSION = 1;
-export function isHostedPage(loc = typeof window === "undefined" ? undefined : window.location) {
+export function isHostedPage(loc = pageLocation()) {
     return loc !== undefined && HOSTED_ORIGINS.includes(loc.origin);
 }
 // The address of the server this page talks to. The local page has none: it
 // sends relative requests to the server that served it.
-export function serverAddress(loc = typeof window === "undefined" ? undefined : window.location) {
+export function serverAddress(loc = pageLocation()) {
     if (!isHostedPage(loc) || loc === undefined) {
         return null;
     }

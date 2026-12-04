@@ -96,4 +96,44 @@ describe("offline build", () => {
     await mkdir(target, { recursive: true });
     await expect(writeOfflineFiles(target)).rejects.toThrow(/index\.html/);
   });
+
+  it("hashes index.html without its HTML comments, against the saved live bytes", async () => {
+    // Netlify adds one HTML comment to the page it serves. The saved live
+    // bytes (tests/fixtures/netlify-index-live.html) carry that comment; the
+    // committed public/index.html does not. Both must hash the same, and a
+    // changed tag or script must still fail.
+    const { hashEntry } = await import("../../scripts/build-offline.mjs");
+    const committed = await readFile(resolve(root, "public", "index.html"));
+    const live = await readFile(resolve(root, "tests", "fixtures", "netlify-index-live.html"));
+    expect(live.toString("utf-8")).not.toBe(committed.toString("utf-8"));
+    expect(live.toString("utf-8")).toContain("<!--");
+    expect(hashEntry("index.html", live)).toBe(hashEntry("index.html", committed));
+    const changedTag = Buffer.from(
+      committed.toString("utf-8").replace("<title>CMSC 127 Harness</title>", "<title>Changed</title>"),
+      "utf-8",
+    );
+    expect(hashEntry("index.html", changedTag)).not.toBe(hashEntry("index.html", committed));
+    const script = Buffer.from("console.log('page');\n", "utf-8");
+    const changedScript = Buffer.from("console.log('changed');\n", "utf-8");
+    expect(hashEntry("app.js", changedScript)).not.toBe(hashEntry("app.js", script));
+    // Every other file hashes its exact bytes, comment or not.
+    expect(hashEntry("app.js", Buffer.from("// a comment\nconsole.log('page');\n", "utf-8")))
+      .not.toBe(hashEntry("app.js", script));
+  });
+
+  it("fills the worker's hash rule placeholder", async () => {
+    const { writeOfflineFiles, renderWorker } = await import("../../scripts/build-offline.mjs");
+    const { readFileSync } = await import("node:fs");
+    const template = readFileSync(resolve(root, "src", "service-worker.template.js"), "utf-8");
+    expect(template).toContain("__OFFLINE_HASH_RULE__");
+    const worker = renderWorker(template, "a".repeat(64));
+    expect(worker).not.toContain("__OFFLINE_HASH_RULE__");
+    expect(worker).not.toContain("__OFFLINE_BUILD_ID__");
+    expect(worker).toContain("stripHtmlComments");
+    expect(worker).not.toMatch(/^export /m);
+    const target = await fixture(fixtureRoot);
+    const result = await writeOfflineFiles(target);
+    const written = await readFile(resolve(target, "service-worker.js"), "utf-8");
+    expect(written).toBe(renderWorker(template, result.buildId));
+  });
 });

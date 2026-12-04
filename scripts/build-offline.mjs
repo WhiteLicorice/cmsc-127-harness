@@ -12,11 +12,36 @@ import { createHash } from "node:crypto";
 import { readdir, readFile, writeFile } from "node:fs/promises";
 import { join, resolve, sep } from "node:path";
 
+import { COMMENT_IGNORED_PATH, stripHtmlComments } from "./offline-hash-rule.mjs";
+
 export const SCHEMA_VERSION = 1;
 export const MANIFEST_NAME = "offline-manifest.json";
 export const WORKER_NAME = "service-worker.js";
 export const KILL_SWITCH_NAME = "service-worker.kill-switch.js";
 const BUILD_ID_PLACEHOLDER = '"__OFFLINE_BUILD_ID__"';
+export const HASH_RULE_PLACEHOLDER = "__OFFLINE_HASH_RULE__";
+
+// The worker is a classic script, so the shared rule goes in as plain source.
+// Stripping the `export ` keywords keeps one definition for both hashers.
+const hashRuleSource = (
+  await readFile(new URL("./offline-hash-rule.mjs", import.meta.url), "utf-8")
+).replace(/^export /gm, "");
+
+// Hash one page file the way the offline worker hashes it. The page hash
+// ignores HTML comments; every other file hashes its exact bytes.
+export function hashEntry(path, bytes) {
+  if (path === COMMENT_IGNORED_PATH) {
+    return sha256(stripHtmlComments(Buffer.from(bytes).toString("utf-8")));
+  }
+  return sha256(bytes);
+}
+
+// Fill the worker template: the shared hash rule first, then the build ID.
+export function renderWorker(template, buildId) {
+  return template
+    .replace(HASH_RULE_PLACEHOLDER, hashRuleSource)
+    .replace(BUILD_ID_PLACEHOLDER, JSON.stringify(buildId));
+}
 
 export const templatePath = resolve(import.meta.dirname, "../src/service-worker.template.js");
 export const killSwitchTemplatePath = resolve(
@@ -55,7 +80,7 @@ async function walk(directory, prefix = "") {
 async function pageEntries(directory) {
   const entries = [];
   for (const path of await walk(directory)) {
-    entries.push({ path, hash: sha256(await readFile(join(directory, path))) });
+    entries.push({ path, hash: hashEntry(path, await readFile(join(directory, path))) });
   }
   return entries;
 }
@@ -72,17 +97,21 @@ export async function writeOfflineFiles(directory, options = {}) {
   if (!template.includes(BUILD_ID_PLACEHOLDER)) {
     throw new Error("The worker template has no build ID placeholder.");
   }
+  if (!template.includes(HASH_RULE_PLACEHOLDER)) {
+    throw new Error("The worker template has no hash rule placeholder.");
+  }
 
   // Hash the manifest body with the template. The build ID is not part of the
   // body, so the hash never folds into itself.
+  const workerTemplate = template.replace(HASH_RULE_PLACEHOLDER, hashRuleSource);
   const body = JSON.stringify({ schemaVersion: SCHEMA_VERSION, files });
-  const buildId = sha256(`${body}\n${template}`);
+  const buildId = sha256(`${body}\n${workerTemplate}`);
   const manifest = JSON.stringify({ schemaVersion: SCHEMA_VERSION, buildId, files });
 
   await writeFile(join(target, MANIFEST_NAME), `${manifest}\n`, "utf-8");
   await writeFile(
     join(target, WORKER_NAME),
-    template.replace(BUILD_ID_PLACEHOLDER, JSON.stringify(buildId)),
+    renderWorker(template, buildId),
     "utf-8",
   );
   await writeFile(join(target, KILL_SWITCH_NAME), killSwitch, "utf-8");

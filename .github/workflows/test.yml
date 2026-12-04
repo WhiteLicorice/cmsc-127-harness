@@ -325,6 +325,10 @@ jobs:
         run: npx playwright install chromium --with-deps --only-shell
       - name: Run the hosted-page smoke
         run: npm run smoke:hosted
+      - name: Run the hosted-page smoke against the Pages mirror
+        run: npm run smoke:hosted
+        env:
+          CMSC127_HOSTED_URL: https://whitelicorice.github.io/cmsc-127-harness/
       - name: Upload hosted smoke evidence
         if: always()
         uses: actions/upload-artifact@v7

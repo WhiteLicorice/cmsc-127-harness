@@ -126,11 +126,13 @@ The script starts the harness server, prints the hosted and local addresses,
 and opens the hosted page in the default browser. Each printed line starts
 with a label, such as `Local harness page:`. Copy the address after the
 label, not the whole line. The hosted page loads from the full address the
-script prints, which is
+script prints. Harness server v1.41 and later print
 <https://127harness.netlify.app/> with a `?port=` query string
-when the server uses another port. The same page also runs at
-<https://whitelicorice.github.io/cmsc-127-harness/> as a fallback mirror. The
-local address is usually
+when the server uses another port. A server from an earlier release prints
+the mirror address <https://whitelicorice.github.io/cmsc-127-harness/>
+instead, and the mirror is the hosted page for that server. The same page
+also runs at the mirror address. Use the mirror when the script prints its
+address. The local address is usually
 `http://127.0.0.1:55440/`. Open the local address in the three cases
 under "The Local Page" below. Press Ctrl+C in the terminal to stop the harness
 server. A file from a
@@ -149,11 +151,12 @@ started the harness server. The Checks panel shows the last result from
 The hosted page is the preferred route. Open the full address that the launcher
 prints, with its query string. Each printed line starts with a label. The
 address ends the line after the label. Copy the address after the label, not
-the whole line. The base address is
+the whole line. For harness server v1.41 and later, the base address is
 <https://127harness.netlify.app/>. A server on another port
 adds `?port=` and its port, for example
 <https://127harness.netlify.app/?port=55441>. The GitHub Pages mirror serves
-the same page at <https://whitelicorice.github.io/cmsc-127-harness/>.
+the same page at <https://whitelicorice.github.io/cmsc-127-harness/>, and a
+server from a release before v1.41 prints that address.
 
 A page fix reaches you with no new bundle. Your browser downloads the new page
 in the background. The new page loads after the browser saves and activates
@@ -175,13 +178,17 @@ the port in the `?port=` part of the printed address.
 The page works offline after the Status panel shows "Saved for offline use."
 Check for it before you go offline.
 
+Your saved theme, the offline copy, and the browser permission to connect to
+your computer each belong to one address. If you move from the mirror to
+<https://127harness.netlify.app/>, or back, set them again on the new address.
+
 #### The Local Page
 
-The local page is the fallback. Open the address that the harness server prints
-in three cases:
+Open the address that the harness server prints in three cases:
 
 - The browser is Safari, which does not support the hosted page.
-- The harness server is older than v1.33.
+- The harness server is older than the page needs: v1.41 on
+  <https://127harness.netlify.app/>, v1.33 on the mirror.
 - The machine is offline before the hosted page saves its copy.
 
 Each printed line starts with a label. The local address ends its line after
@@ -190,12 +197,13 @@ page polls on its own and has no `Connect` control.
 Open the Status panel and check that it lists the harness server and the
 database. The local page sends its requests to the server that served it.
 
-The hosted page requires harness server v1.33 or later. A harness server the
+The hosted page states its own rule. The Netlify page requires harness server
+v1.41 or later, and the mirror requires v1.33 or later. A harness server the
 page can read, but that has no supported version, shows `This harness server is
 too old for the hosted page. Use the local page that the server prints.` A
 harness server the page cannot read shows the connection message, which gives
-the v1.33 rule and the local address. v1.32 and earlier, and a stopped harness
-server, take that path.
+the rule for the page you opened and the local address. A server older than
+that rule, and a stopped harness server, take that path.
 
 #### The Seven Panels
 

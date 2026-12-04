@@ -99,6 +99,20 @@ async function sha256(buffer) {
   return hex(await crypto.subtle.digest("SHA-256", buffer));
 }
 
+// One rule, shared with the manifest build (scripts/offline-hash-rule.mjs,
+// filled in below by the build): the hash of index.html ignores HTML
+// comments, because a host can add a comment to the page it serves. Every
+// other file hashes its exact bytes.
+__OFFLINE_HASH_RULE__
+
+async function hashEntry(path, buffer) {
+  if (path === COMMENT_IGNORED_PATH) {
+    const text = new TextDecoder().decode(buffer);
+    return sha256(new TextEncoder().encode(stripHtmlComments(text)));
+  }
+  return sha256(buffer);
+}
+
 function invalidManifest(message) {
   return new Error(`Offline manifest is not usable: ${message}`);
 }
@@ -168,7 +182,7 @@ async function fillSnapshot(cacheName) {
       const response = await fetch(freshRequestFor(url));
       if (!response.ok) throw new Error(`Offline file returned ${response.status}: ${entry.path}`);
       const body = await response.clone().arrayBuffer();
-      if (await sha256(body) !== entry.hash) {
+      if (await hashEntry(entry.path, body) !== entry.hash) {
         throw new Error(`Offline file hash does not match: ${entry.path}`);
       }
       fetched.push({ url, response });
@@ -492,8 +506,8 @@ async function pageForActiveBuild(response) {
     const active = await snapshotMatch(OFFLINE_BUILD_ID, requestFor(scoped(PAGE_PATH)));
     if (!active) return response;
     const [networkHash, activeHash] = await Promise.all([
-      sha256(networkBody),
-      sha256(await active.clone().arrayBuffer()),
+      hashEntry(PAGE_PATH, networkBody),
+      hashEntry(PAGE_PATH, await active.clone().arrayBuffer()),
     ]);
     return networkHash === activeHash ? response : active;
   } catch {

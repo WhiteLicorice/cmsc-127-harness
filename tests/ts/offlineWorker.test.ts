@@ -12,6 +12,9 @@ const root = resolve(import.meta.dirname, "../..");
 const template = readFileSync(resolve(root, "src/service-worker.template.js"), "utf-8");
 const killSwitch = readFileSync(resolve(root, "src/service-worker.kill-switch.template.js"), "utf-8");
 const encoder = new TextEncoder();
+// The worker's hasher and the manifest build's hasher share one rule, so the
+// test hashes the fixture the same way the build does.
+const { hashEntry, renderWorker } = await import("../../scripts/build-offline.mjs");
 
 const PAGE: Record<string, string> = {
   "index.html": "<!doctype html><title>harness</title>",
@@ -30,7 +33,7 @@ function manifestFor(buildId: string, bodies = PAGE, broken: Record<string, stri
     buildId,
     files: Object.keys(bodies).sort().map((path) => ({
       path,
-      hash: broken[path] ?? sha256(bodies[path] ?? ""),
+      hash: broken[path] ?? hashEntry(path, encoder.encode(bodies[path] ?? "")),
     })),
   };
 }
@@ -376,13 +379,12 @@ function createWorker(options: WorkerOptions) {
     AbortController,
     crypto,
     console,
+    TextEncoder,
+    TextDecoder,
     setTimeout: timers.setTimeout,
     clearTimeout: timers.clearTimeout,
   };
-  const source = (options.source ?? template).replace(
-    "\"__OFFLINE_BUILD_ID__\"",
-    JSON.stringify(options.buildId),
-  );
+  const source = renderWorker(options.source ?? template, options.buildId);
   runInNewContext(source, context);
 
   async function dispatch(type: string, data: Record<string, unknown> = {}): Promise<unknown[]> {
@@ -505,6 +507,39 @@ describe("offline worker install", () => {
     expect(await worker.names()).toEqual([`cmsc127-harness-${previous}`]);
     expect(worker.skipped).toBe(0);
     expect(await previousCache.match(`${scope}marker.txt`)).toBeDefined();
+  });
+
+  it("installs when the host adds an HTML comment to the served page", async () => {
+    // Netlify adds one comment to index.html. The manifest hashes the page
+    // without comments, so the host-rewritten bytes must still verify.
+    const build = "2".repeat(64);
+    const commented = PAGE["index.html"].replace(
+      "<title>",
+      "<!-- This site is hosted on Netlify. -->\n<title>",
+    );
+    const site = siteFetch(build, { override: { "index.html": commented } });
+    const worker = createWorker({ buildId: build, fetch: site.fetch as never });
+
+    await worker.install();
+
+    expect(worker.skipped).toBe(1);
+    const cache = await worker.caches.open(`cmsc127-harness-${build}`);
+    expect(await cache.match(`${scope}index.html`)).toBeDefined();
+    expect(await (await cache.match(`${scope}index.html`))?.text()).toBe(commented);
+  });
+
+  it("still fails a served page that changed outside its comments", async () => {
+    const build = "3".repeat(64);
+    const changed = PAGE["index.html"]
+      .replace("harness", "changed")
+      .replace("<title>", "<!-- comment -->\n<title>");
+    const site = siteFetch(build, { override: { "index.html": changed } });
+    const worker = createWorker({ buildId: build, fetch: site.fetch as never });
+
+    await expect(worker.install()).rejects.toThrow(/hash/i);
+
+    expect(worker.skipped).toBe(0);
+    expect(await worker.names()).toEqual([]);
   });
 
   it("does not fetch again when its own snapshot is complete", async () => {    const build = "d".repeat(64);

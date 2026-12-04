@@ -13,6 +13,7 @@ describe("hosted page placement", () => {
     expect(isHostedPage(new URL("http://localhost:55440/"))).toBe(false);
     expect(isHostedPage(new URL("https://example.com/"))).toBe(false);
     expect(isHostedPage(new URL("https://127harness.netlify.app.example.com/"))).toBe(false);
+    expect(isHostedPage(new URL("https://evil127harness.netlify.app/"))).toBe(false);
   });
 
   it("keeps a local request relative", async () => {
@@ -78,8 +79,28 @@ describe("hosted page placement", () => {
     expect(TOO_OLD_MESSAGE).toBe(
       "This harness server is too old for the hosted page. Use the local page that the server prints.",
     );
-    expect(unreachableMessage("http://127.0.0.1:55440")).toBe(
+    expect(unreachableMessage(
+      "http://127.0.0.1:55440",
+      new URL("https://whitelicorice.github.io/cmsc-127-harness/"),
+    )).toBe(
       "The page can't reach the harness server at http://127.0.0.1:55440. The hosted page requires harness server v1.33 or later. For an earlier release, open the local address that the server prints. If the browser asks for permission to connect to your computer, allow it.",
+    );
+  });
+
+  it("names the minimum server release per hosted origin", async () => {
+    const { minimumRelease, unreachableMessage } = await import("../../src/hosted.js");
+    // The Netlify origin needs a server that allows it, which the v1.41
+    // release adds. The Pages mirror keeps the v1.33 rule. A server from an
+    // earlier release prints the Pages address, and the mirror serves it.
+    expect(minimumRelease(new URL("https://127harness.netlify.app/"))).toBe("v1.41");
+    expect(minimumRelease(new URL("https://whitelicorice.github.io/cmsc-127-harness/"))).toBe("v1.33");
+    expect(minimumRelease(new URL("http://127.0.0.1:55440/"))).toBe("v1.33");
+    expect(minimumRelease(undefined)).toBe("v1.33");
+    expect(unreachableMessage(
+      "http://127.0.0.1:55440",
+      new URL("https://127harness.netlify.app/"),
+    )).toBe(
+      "The page can't reach the harness server at http://127.0.0.1:55440. The hosted page requires harness server v1.41 or later. For an earlier release, open the local address that the server prints. If the browser asks for permission to connect to your computer, allow it.",
     );
   });
 
@@ -97,13 +118,24 @@ describe("hosted page placement", () => {
     // from a stopped one, so the message states the release rule and the
     // local route and leaves the cause open.
     const { unreachableMessage } = await import("../../src/hosted.js");
-    const message = unreachableMessage("http://127.0.0.1:55440");
-    expect(message).toContain("v1.33 or later");
-    expect(message).toContain(
-      "open the local address that the server prints",
+    const mirror = unreachableMessage(
+      "http://127.0.0.1:55440",
+      new URL("https://whitelicorice.github.io/cmsc-127-harness/"),
     );
-    expect(message).not.toMatch(/too old|CORS|blocked|refused/i);
-    expect(message).not.toContain("Start it");
+    expect(mirror).toContain("v1.33 or later");
+    const netlify = unreachableMessage(
+      "http://127.0.0.1:55440",
+      new URL("https://127harness.netlify.app/"),
+    );
+    expect(netlify).toContain("v1.41 or later");
+    expect(netlify).not.toContain("v1.33");
+    for (const message of [mirror, netlify]) {
+      expect(message).toContain(
+        "open the local address that the server prints",
+      );
+      expect(message).not.toMatch(/too old|CORS|blocked|refused/i);
+      expect(message).not.toContain("Start it");
+    }
   });
 });
 

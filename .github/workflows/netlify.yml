@@ -19,6 +19,8 @@ concurrency:
 
 jobs:
   deploy:
+    # Only a push to main deploys. A dispatch on another branch skips the job.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -36,10 +38,32 @@ jobs:
         run: |
           printf '{"commit":"%s","run":"%s","attempt":"%s"}\n' \
             "$GITHUB_SHA" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" > public/version.json
+      # The job's own Node runs a pinned CLI, so a failed deploy fails the step.
       - name: Deploy the page to Netlify
-        uses: netlify/actions/cli@master
-        with:
-          args: deploy --prod --dir=public
+        run: npx --yes netlify-cli@27.23.0 deploy --prod --dir=public
         env:
           NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
           NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
+      - name: Check that the live page reports this commit
+        env:
+          EXPECTED_COMMIT: ${{ github.sha }}
+        run: |
+          deadline=$((SECONDS + 600))
+          while [ "$SECONDS" -lt "$deadline" ]; do
+            commit="$(curl -fsSL https://127harness.netlify.app/version.json | node -e '
+              let body = "";
+              process.stdin.on("data", (chunk) => { body += chunk; });
+              process.stdin.on("end", () => {
+                try { process.stdout.write(String(JSON.parse(body).commit ?? "")); }
+                catch { process.stdout.write(""); }
+              });
+            ')"
+            if [ "$commit" = "$EXPECTED_COMMIT" ]; then
+              echo "The live page reports $commit."
+              exit 0
+            fi
+            echo "The live page reports '${commit:-no commit}' so far. Waiting."
+            sleep 20
+          done
+          echo "The live page did not report $EXPECTED_COMMIT within 600 seconds."
+          exit 1

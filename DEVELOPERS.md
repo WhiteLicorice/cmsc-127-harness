@@ -184,9 +184,22 @@ gh secret set NETLIFY_SITE_ID --repo WhiteLicorice/cmsc-127-harness --body '<sit
 gh secret set NETLIFY_AUTH_TOKEN --repo WhiteLicorice/cmsc-127-harness  # paste a personal access token from the Netlify UI
 ```
 
-A manual first deploy from a worktree runs
-`NETLIFY_SITE_ID=<site id> netlify deploy --prod --dir=public` after
-`npm run build`, `npm run build:offline`, and the `version.json` stamp.
+A manual deploy from a worktree runs the same steps as the workflow. Stamp the
+page with the commit first, the same way the workflow does:
+
+```bash
+printf '{"commit":"%s","run":"%s","attempt":"%s"}\n' \
+  "$GITHUB_SHA" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" > public/version.json
+```
+
+Locally, stamp the head commit, then build and deploy:
+
+```bash
+printf '{"commit":"%s","run":"local","attempt":"1"}\n' "$(git rev-parse HEAD)" > public/version.json
+npm run build
+npm run build:offline
+NETLIFY_SITE_ID=<site id> netlify deploy --prod --dir=public
+```
 
 ## Test the Runner
 
@@ -232,6 +245,21 @@ runner tag.
    `STARTER_REF`, so the variable and the hashes move in one commit.
 4. Push the starter commit to the student branch. The student branch's Check
    run fetches the harness tag that step 3 pushed.
+
+### Release Steps for the Hosted Page
+
+Before course material names the Netlify page, finish these steps in order:
+
+1. The harness tag, in the order above. The server change that allows the
+   Netlify origin needs no starter change on its own.
+2. The starter pin, only when the tag order demands a new runner tag.
+3. The b1 bundle. The orchestrator runs
+   `CMSC 127/Laboratory/make-bootcamp-bundles.sh`, which copies `server.py`,
+   `start.sh`, and `public/` from the harness checkout into
+   `CMSC 127/Laboratory/b1/dist/bundle/`.
+4. The course links that name the hosted page:
+   `CMSC 127/Laboratory/b1/cmsc-127-b1.md` and
+   `CMSC 127/Laboratory/policy/cmsc-127-lab-policy.md`.
 
 Each tag points at the other. The starter tag's `check.sh` fetches the harness
 tag. The harness pin test checks out the starter tag named by `STARTER_REF`.
