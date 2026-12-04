@@ -12,13 +12,23 @@ Terminal instead.
 
 ### Get the Folder
 
-On Windows, type the first command in Git Bash. Install Git for Windows from
-<https://git-scm.com/downloads> if you don't have it. The installer also adds
-Git Bash. Check the install with `git --version`. If the command is missing,
-run the installer again.
+Check Git before you clone. Run `git --version` in Git Bash on Windows, or in
+your Terminal on macOS and Linux. The reply starts with `git version`.
+
+If the command is missing, install Git for your platform:
+
+- On Windows, run
+  `winget install --id Git.Git --exact --source winget --accept-package-agreements --accept-source-agreements`
+  in PowerShell. The installer also adds Git Bash. You can also use the
+  installer from <https://git-scm.com/downloads>. Close and reopen Git Bash,
+  then check `git --version` there again.
+- On macOS, run `xcode-select --install` and click Install in the dialog. Apple
+  ships Git in the Xcode Command Line Tools. Check `git --version` again.
+- On Linux, run `sudo apt install -y git`. Check `git --version` again.
 
 Then run `git clone https://github.com/WhiteLicorice/cmsc-127-harness.git`, then
-`cd cmsc-127-harness`. Run every later step in that folder.
+`cd cmsc-127-harness`. Run every later step in that folder. On Windows, type the
+commands in Git Bash.
 
 ### Before You Start
 
@@ -28,11 +38,15 @@ line.
 
 - Git, which clones the folder. Check it with `git --version` in Git Bash on
   Windows, or in your Terminal on macOS and Linux. If the command is missing,
-  install Git for Windows from <https://git-scm.com/downloads>.
+  use the install route for your platform under "Get the Folder".
 - PostgreSQL 18, the database server that holds your tables. The harness server
   reads it every second. Check it with `pg_isready -h 127.0.0.1`. If your server
   uses another port, add `-p` and that number. The reply is
-  `accepting connections`. If the command is missing, add the PostgreSQL `bin`
+  `accepting connections`. If the reply is anything else, the server isn't
+  answering on that port. Start your PostgreSQL server, then run the check
+  again. Use that port in the database URL, the address of your database, in
+  step 4. If the command is missing,
+  add the PostgreSQL `bin`
   folder to `PATH`, the list of folders your shell searches for commands. The
   database doctor reads the server version and fails when the server is not
   version 18.
@@ -53,7 +67,7 @@ line.
 
 Run all five steps in one window: the same Git Bash window on Windows, the same
 Terminal on macOS and Linux. A new window doesn't inherit the activated
-environment or the database URL.
+environment or the database URL from step 4.
 
 1. Create the Python environment. On macOS and Linux, run
    `python3.15 -m venv .venv`. On Windows, run `py -3.15 -m venv .venv`. Skip
@@ -61,24 +75,30 @@ environment or the database URL.
 2. Activate it. Run `source .venv/Scripts/activate`. On macOS and Linux, run
    `source .venv/bin/activate`.
 3. Install the Python packages into the environment. Run
-   `python -m pip install -r requirements.txt`. The file holds the PostgreSQL
-   driver.
+   `python -m pip install -r requirements.txt`. The file holds the driver, the
+   Python library that lets Python talk to PostgreSQL.
 4. Set the database URL, the address of your database. Run
    `export CMSC127_DATABASE_URL='postgresql://your_user:your_password@127.0.0.1:5432/your_database'`.
    The URL has the form `postgresql://role:password@host:port/database`.
-   Replace `your_user`, `your_password`, and `your_database` with your
-   PostgreSQL role, its password, and your database. The password is the one
+   Replace `your_user`, `your_password`, `5432`, and `your_database` with your
+   PostgreSQL role, its password, your server's port, and your database. Use
+   the port your `pg_isready` check used. The password is the one
    you set for the role when you installed PostgreSQL.
    If the password contains URL punctuation, percent-encode it before putting
    it in the URL. For example, write `@` as `%40`.
 5. Start the harness server. Run `bash start.sh`. The script prints the hosted
-   and local addresses and opens the hosted page in your default browser. The
-   hosted page is the preferred route. Open the full hosted address that the
-   script prints, including the `?port=...` part when it prints one. Use Chrome
-   or Edge, or Firefox 151 or later. If your browser is Safari, or the hosted
-   page doesn't load, open the local address that the script prints instead.
-   Then click `Connect` in the Status panel. The page is ready when the Status
-   panel lists the harness server and the database.
+   and local addresses and opens the hosted page in your default browser. Each
+   printed address ends its line, so copy the whole line. The hosted page is
+   the preferred route. Open the full hosted address that the script prints,
+   including the `?port=...` part when it prints one. Use Chrome or Edge, or
+   Firefox 151 or later. On the hosted page, click `Connect` in the Status
+   panel. If the browser asks for permission to connect to your computer, allow
+   it. The page is ready when the Status panel lists the harness server and the
+   database.
+   If your browser is Safari, or the hosted page doesn't load, open the local
+   address that the script prints instead. The local page polls on its own and
+   has no `Connect` control. Open the Status panel and check that it lists the
+   harness server and the database.
 
 ## The Details
 
@@ -102,7 +122,8 @@ this bundle. Download the bundle again and unzip the whole folder.` and stops
 with a nonzero status.
 
 The script starts the harness server, prints the hosted and local addresses,
-and opens the hosted page in the default browser. The hosted page loads from
+and opens the hosted page in the default browser. Each printed address ends its
+line, so the address is the whole line. The hosted page loads from
 the full address the script prints, which is
 <https://whitelicorice.github.io/cmsc-127-harness/> with a `?port=` query string
 when the server uses another port. The local address is usually
@@ -122,7 +143,8 @@ started the harness server. The Checks panel shows the last result from
 #### Open the Page
 
 The hosted page is the preferred route. Open the full address that the launcher
-prints, with its query string. The base address is
+prints, with its query string. The launcher prints each address at the end of
+its own line, so the address ends the line. The base address is
 <https://whitelicorice.github.io/cmsc-127-harness/>. A server on another port
 adds `?port=` and its port, for example
 <https://whitelicorice.github.io/cmsc-127-harness/?port=55441>.
@@ -137,11 +159,12 @@ the printed address in Chrome or Edge, or in Firefox 151 or later. Safari
 doesn't support the hosted page. Use the local page for Safari, listed under
 "The Local Page" below.
 
-The page talks to the harness server at `http://127.0.0.1:55440`, or at the
-port the launcher prints.
+On the hosted page, click `Connect` in the Status panel. If the browser asks
+for permission to connect to your computer, allow it. Only the hosted page has
+a `Connect` control.
 
-Click `Connect` in the Status panel. If the browser asks for permission to
-connect to your computer, allow it.
+The hosted page talks to the harness server at `http://127.0.0.1:55440`, or at
+the port in the `?port=` part of the printed address.
 
 The page works offline after the Status panel shows "Saved for offline use."
 Check for it before you go offline.
@@ -154,6 +177,11 @@ in three cases:
 - The browser is Safari, which does not support the hosted page.
 - The harness server is older than v1.33.
 - The machine is offline before the hosted page saves its copy.
+
+The launcher prints the local address at the end of its line, so the address
+ends the line. The local page polls on its own and has no `Connect` control.
+Open the Status panel and check that it lists the harness server and the
+database. The local page sends its requests to the server that served it.
 
 The hosted page requires harness server v1.33 or later. A harness server the
 page can read, but that has no supported version, shows `This harness server is
@@ -251,13 +279,17 @@ the page.
 
 Run the Quick Start first. Save this listing as `compare_example.py` in the
 folder that holds `comparator.py`. Then run `python compare_example.py` from
-that folder. When the ERD matches the live schema, the command prints nothing
-and exits with status 0. Each difference prints one line.
+that folder. The listing below draws a `parent` table, so run it against a
+database that holds that table. When the ERD matches the live schema, the
+command prints nothing and exits with status 0. Each difference prints one
+line. On a schema with no tables, it prints the missing-tables message described
+below.
 
-Pass a Psycopg or pg8000 connection, the lines inside a Mermaid fence, and an
-optional schema. Psycopg and pg8000 are Python drivers, the libraries that let
-Python talk to PostgreSQL. A connection is the open link that one driver makes
-to your database:
+Pass a Psycopg or pg8000 connection, the text inside a Mermaid fence, and an
+optional schema. The listing below shows a Mermaid fence: an `erDiagram`
+block. Psycopg and pg8000 are the two drivers you can pass, the libraries that
+let Python talk to PostgreSQL. A connection is the open link that one driver
+makes to your database:
 
 ```python
 import os
@@ -329,13 +361,17 @@ A stage is one group of checks, one for each lab. The runner reads
 `cases/manifest.json`, each `cases/published/<lab>/manifest.json`, and
 `cases/pair/manifest.json`. Each listed case has an `.expected` JSON sidecar
 and may have an `.exit` sidecar. An unlisted case file fails before the runner
-creates a database. The runner reads all cases up to the requested stage.
-Stage 2 includes stage 1. `./check.sh --select-stage` prints the stage in
+creates a database. The runner reads all cases up to the requested stage, so
+stage 2 includes stage 1. A selected case that sets `replaces` to another
+case's id removes that case from the run. The published starter uses
+`replaces` on two Lab 3 cases, which take the place of the Lab 1 facts and
+design cases at stage 3. `./check.sh --select-stage` prints the stage in
 `.stage` at the repository root.
 
-A group adds its own cases in `cases/pair/manifest.json`, the `cases/pair/`
-folder that holds your group's own cases. The manifest in that folder uses the
-same fields. Its files stay inside `cases/pair/`. The starter holds each
+A group adds its own cases in the `cases/pair/manifest.json` file, inside the
+`cases/pair/` folder that holds your group's own cases. The manifest file uses
+the same fields as the other manifests. Its case files stay inside the
+`cases/pair/` folder. The starter holds each
 lab's published files under `cases/published/<lab>/`. Those folders are
 protected. Group checks belong in the `cases/pair/` manifest.
 
@@ -355,10 +391,10 @@ a report SQL file named in a JSON body. `view` reads the catalog to prove that a
 report reads a required view.
 
 For a restricted-role check, add a lowercase `role` field and set the expected
-SQLSTATE, PostgreSQL's five-character code for an error. A `reject` case
-expects `42501`, the insufficient-privilege code. An
-`allow` case expects `00000`, the success code, and the runner supplies that
-code when the case omits it. The runner creates a temporary probe role, grants
+SQLSTATE, PostgreSQL's five-character result code. A `reject` case
+expects `42501`, the insufficient-privilege error code. An
+`allow` case expects `00000`, the successful-completion code, and the runner
+supplies that code when the case omits it. The runner creates a temporary probe role, grants
 it membership in the named role, and runs the insert as that probe. An `allow`
 case rolls its insert back. The runner removes the probe role after the check.
 The named role must exist in the database created by the group's migrations.
@@ -373,9 +409,12 @@ The runner then checks that the group's `column_mapping` view maps that fact to 
 
 A warning row's first cell starts with `warning:`, whatever the letter case.
 The runner prints each warning under its case and counts it on the count line.
-It removes warning rows before comparing, so a warning never fails a case. The
-comparison still covers the remaining rows. The case requires its expected rows
-to match them.
+For `query`, `state`, and `report` cases, it removes warning rows before
+comparing, so a warning never fails those cases. The comparison still covers
+the remaining rows. The case requires its expected rows to match them. A
+`document` case checks the warning subjects instead. It requires one
+`### <subject>` entry under "## Checker Warnings" for each distinct warning
+subject. A missing entry fails the case.
 
 An invariant is a rule that must hold for every correct database. The invariant
 list runs after the cases. Each invariant checks one property.
@@ -384,7 +423,7 @@ list runs after the cases. Each invariant checks one property.
 |---|---|---|
 | `work_sql` | Runs report files as SQL. Your group's Python isn't in the path, so it can't filter their rows. | |
 | `normal_form` | Checks every mapped table and column against the catalog, then checks that a primary or unique key enforces the determinant, the column or columns that the other columns depend on. | |
-| `feature` | With a report SQL `file`, strips comments and string literals, then searches the remaining text for each named feature. A feature the text doesn't show prints a `warning:` line, not a failure. For `COALESCE` only, it also searches the definitions of the views that the report reads. With a required `view`, it checks only that the view exists and that a migration created it. It never matches features against the view text. | It can miss a feature that the stripped text hides. It can accept a feature that does no useful work. |
+| `feature` | With a report SQL `file`, strips comments and string literals, then searches the remaining text for each named feature. A feature the text doesn't show prints a `warning:` line, not a failure. For `COALESCE` only, it also searches the definitions of the views that the report reads. With a required `view`, it checks only that the view exists and that a migration created it. That required-view branch never matches features against the view text. | It can miss a feature that the stripped text hides. It can accept a feature that does no useful work. |
 | `index` | Reads the index's key columns from `pg_index` and `pg_attribute`, then reads the structured plan from `EXPLAIN`. It compares the index identity with the catalog, requires that a migration created the index, requires the stated leading key column, and requires the plan's `Index Cond` to name that column. | The check disables sequential scans, so the plan does not prove the optimizer's ordinary choice. |
 | `backup_restore` | Calls the group's commands and compares table rows before and after restore. | |
 | `protected` | Checks the hashes of the protected files. | |
@@ -398,10 +437,17 @@ pass. An `INFO` line carries the contribution table and doesn't count. The
 final count follows `== result ==` and includes the Pyright result.
 
 The runner writes the last result to `.cmsc127/last-run.json` for the harness
-page. A form fault stops the run before it creates a database. A fault in a
-structured file, such as a JSON manifest, reports the file, line, and column.
-A migration numbering fault, a missing required file, or a protected-file hash
-fault reports the file and the repair, with no line and column.
+page. A form fault stops the run first. It creates no database. A syntax fault
+in a structured file, such as a JSON manifest, reports the file, line, and
+column. A located validation fault reports the position of the entry it
+rejects. A JSON file whose root isn't an object reports only the file and
+message. A missing core manifest
+reports position 1:1, so it prints `cases/manifest.json: line 1, column 1: file
+is missing.` A listed case whose sidecar file is missing reports the case's own
+line and column in the manifest, with the message `case <id>: the .expected
+file is missing.` A migration numbering fault, a missing required file, or a
+protected-file hash fault reports the file and the repair, with no line and
+column.
 
 Run one case with `bash check.sh STAGE --case CASE_ID`, where `STAGE` is the
 stage that lists the case. Run the form check without a database with `./lint`.
@@ -414,8 +460,10 @@ checks the entry against its own warnings.
 ### Run a Doctor
 
 A doctor is a script that checks your setup and reports a missing tool. Start
-PostgreSQL first. Set `CMSC127_DATABASE_URL` to a database that the installed
-PostgreSQL driver can read. The doctor's connection check runs one read,
+PostgreSQL first. The doctors read `CMSC127_DATABASE_URL`, so keep the URL you
+set in step 4. To set it again, replace the placeholders in the blocks below
+with your own values. Set the URL to a database that the installed PostgreSQL
+driver can read. The doctor's connection check runs one read,
 `SHOW server_version_num`, requires PostgreSQL 18, and closes the connection.
 The doctor changes no files or settings. Activate the Python environment before
 you run a doctor. This makes it use the installed drivers.
@@ -423,16 +471,20 @@ you run a doctor. This makes it use the installed drivers.
 In PowerShell, run:
 
 ```powershell
-$env:CMSC127_DATABASE_URL = 'postgresql://postgres:password@127.0.0.1:5432/postgres'
+$env:CMSC127_DATABASE_URL = 'postgresql://your_role:your_password@127.0.0.1:your_port/your_database'
 .\doctor.ps1
 ```
 
 In Bash, run:
 
 ```bash
-export CMSC127_DATABASE_URL='postgresql://postgres:password@127.0.0.1:5432/postgres'
+export CMSC127_DATABASE_URL='postgresql://your_role:your_password@127.0.0.1:your_port/your_database'
 bash doctor.sh
 ```
+
+In both blocks, replace `your_role`, `your_password`, `your_port`, and
+`your_database` with your own values. Use the port your `pg_isready` check
+used, so the URL matches the port the launcher and the doctors check.
 
 Both doctors check the same eight steps: Python 3.15.x, the pinned
 `psycopg` 3.3.9 driver, `psql`, `pg_dump`, `pg_ctl`, Git, a listener on the

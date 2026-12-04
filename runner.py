@@ -2778,8 +2778,9 @@ def _split_warnings(
     """Split warning-labelled rows out of a case result.
 
     A row is a warning when its first cell is a string that starts with
-    ``warning:``. The runner prints those rows and counts them apart from
-    failures, so a case that prints only warnings passes.
+    ``warning:``. Returns the dataset with the warning rows removed and the
+    warning texts as a separate list. Pass and fail decisions stay with the
+    callers, which compare the remaining rows.
     """
     rows_value = dataset.get("rows")
     if not isinstance(rows_value, list):

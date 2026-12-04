@@ -55,10 +55,19 @@ The page project uses these tool versions:
 
 Start PostgreSQL first. Use a disposable database and a role with the
 privileges the full suite needs. Every run makes a scratch database. The tests
-also create databases and roles. Give the role `CREATEDB` and `CREATEROLE`. The
-tests drop the schemas `t04_compare`,
+also create databases and roles. Give the role `CREATEDB` and `CREATEROLE`.
+Create the disposable database owned by that role. `CREATEDB` and `CREATEROLE`
+alone don't give the role `CREATE` in the database's `public` schema, which the
+tests need. The tests drop the schemas `t04_compare`,
 `t04_empty`, and `t04_search_first`. They also drop the table
 `public.t04_default`.
+
+The full suite also needs a starter checkout. Clone
+`WhiteLicorice/cmsc-127-lab-starter` at the tag that `STARTER_REF` specifies in
+`.github/workflows/tests.yml`, and set `CMSC127_STARTER_DIR` to that clone in
+both recipes below. The pin test (`tests/test_lint.py`) and the starter-backed
+cases (`tests/test_starter_operations.py`) skip their starter checks when the
+variable is absent.
 
 A default PostgreSQL install listens on port 5432. Use your own server's host,
 port, database, role, and password in both kinds of connection settings. In
@@ -87,11 +96,13 @@ $env:PGPORT = 'your_port'
 $env:PGUSER = 'your_role'
 $env:PGPASSWORD = 'your_password'
 $env:PGDATABASE = 'your_database'
+$env:CMSC127_STARTER_DIR = '<path to the starter clone at the STARTER_REF tag>'
 python -m unittest discover --start-directory tests --top-level-directory . --verbose
 ```
 
 Replace `your_port`, `your_database`, `your_role`, and `your_password` with
-your own values in both `CMSC127_DATABASE_URL` and the `PG*` variables. Use
+your own values in both `CMSC127_DATABASE_URL` and the `PG*` variables, and
+replace the `CMSC127_STARTER_DIR` path with your starter clone. Use
 `postgresql://your_role@127.0.0.1:your_port/your_database` when local trust
 allows a connection without a password.
 
@@ -109,8 +120,12 @@ export PGPORT=your_port
 export PGUSER=your_role
 export PGPASSWORD=your_password
 export PGDATABASE=your_database
+export CMSC127_STARTER_DIR=/path/to/cmsc-127-lab-starter
 python -m unittest discover --start-directory tests --top-level-directory . --verbose
 ```
+
+Set `CMSC127_STARTER_DIR` to your clone of the starter at the `STARTER_REF`
+tag.
 
 Run `python -m pyright` from the repository root to check the Python files. Run
 `npm test` to run the page tests. Run `npm run check:built` to prove that the
@@ -160,9 +175,10 @@ a release.
 The harness self-tests use a separate scratch database. Run them from a starter
 checkout: `cd` to the `cmsc-127-lab-starter` directory and run
 `./check.sh --self-test`. Keep `CMSC127_RUNNER_DIR` pointed at this harness
-checkout, so the self-test exercises the code under development. The Tests
-workflow runs `bash ./check.sh --self-test` from a clean starter checkout on
-Ubuntu, macOS, and Windows.
+checkout, so the self-test exercises the code under development. Also keep
+`CMSC127_STARTER_DIR` pointed at that starter checkout, so the starter-backed
+test cases run. The Tests workflow runs `bash ./check.sh --self-test` from a
+clean starter checkout on Ubuntu, macOS, and Windows.
 
 ## Release History and Order
 
@@ -175,12 +191,31 @@ Harness tag `v1.37` has incorrect protected-file hashes for `check.sh` and
 Harness tags `v1.9` to `v1.12` fail their self-tests on Ubuntu and macOS. No
 fork pins those tags.
 
-For a release, first commit and push the starter `check.sh` and
-`.github/workflows/check.yml` with the new runner tag. Then create the starter
-tag on that commit and push the tag. Both harness workflows check out
-`STARTER_REF`, so the starter tag must exist and be pushed before they run.
-Then compute both hashes from those committed files. Commit the hashes in
-`protected.json`. Set
-`STARTER_REF` in `.github/workflows/tests.yml` and `.github/workflows/test.yml`
-to the starter tag that carries those files. Then create the harness tag and
-push it.
+For a release, push the refs in this order.
+
+1. On the starter repository, commit `check.sh` and
+   `.github/workflows/check.yml` with the new runner tag. Push the commit to a
+   candidate branch and verify the harness against it: check out the branch,
+   point `CMSC127_STARTER_DIR` at the checkout, compute the protected hashes
+   from the two committed files, and run the pin test. Keep the candidate off
+   the student branch and off any tag until step 3, so no student is directed
+   at a runner tag that doesn't exist yet.
+2. Create the starter tag on the candidate commit and push the tag. Then push
+   the commit to the student branch.
+3. On the harness, commit the hashes in `protected.json`, set `STARTER_REF` in
+   `.github/workflows/tests.yml` and `.github/workflows/test.yml` to the
+   starter tag in the same commit, create the harness tag on that commit, and
+   push it. The pin test compares `protected.json` with the tree checked out at
+   `STARTER_REF`, so the variable and the hashes move in one commit.
+
+Each tag points at the other. The starter tag's `check.sh` fetches the harness
+tag. The harness pin test checks out the starter tag named by `STARTER_REF`.
+No push order makes every pushed branch and tag point at a tag that already
+exists. Whichever tag is pushed first leaves one run red until the second is
+pushed. In the v1.40 release the starter tag `v1.40` (2d723bf, tagged
+2026-11-27 17:02:42Z)
+was pushed before the harness tag `v1.40` (62fcad1, tagged 2026-11-27
+17:37:00Z), so the starter repository's Check run on that push failed until the
+harness tag existed: `check.sh` exits before Python when it can't fetch the
+pinned runner tag. Rerun that failed run with `gh run rerun <run-id>` in
+`WhiteLicorice/cmsc-127-lab-starter` after the harness tag is pushed.
